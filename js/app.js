@@ -113,7 +113,7 @@ function renderSettingsView() {
     </div>
     <div class="card">
       <h3>About Pathway</h3>
-      <p class="muted">Version ${escapeHtml(state.version)} • Offline-first community resource &amp; referral navigator.</p>
+      <p class="muted">Version ${escapeHtml(state.version)} • Community referral navigator developed by Last Dulani.</p>
     </div>
   `;
 
