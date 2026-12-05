@@ -1,6 +1,5 @@
 const CACHE_NAME = 'pathway-v2-1';
 const ASSETS = [
-  const ASSETS = [
   './',
   './index.html',
   './styles.css',

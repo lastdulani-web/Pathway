@@ -1,19 +1,19 @@
 {
   "version": "2.1.0",
   "categories": [
-    { "id": "cat-01", "name": "NGOs & NPOs", "color": "#039BE5", "icon": "🏢", "sensitiveDefault": false },
-    { "id": "cat-02", "name": "Gender-Based Violence & Victim Support", "color": "#D81B60", "icon": "🛡", "sensitiveDefault": false },
-    { "id": "cat-03", "name": "Child Protection & Child Welfare", "color": "#8E24AA", "icon": "👶", "sensitiveDefault": false },
-    { "id": "cat-04", "name": "Mental Health & Counselling", "color": "#2E7D32", "icon": "🧠", "sensitiveDefault": false },
-    { "id": "cat-05", "name": "Substance Abuse Services", "color": "#00897B", "icon": "💊", "sensitiveDefault": false },
-    { "id": "cat-06", "name": "Shelters, Safe Houses & Residential Care", "color": "#F57C00", "icon": "🏠", "sensitiveDefault": true },
-    { "id": "cat-07", "name": "Homeless Shelters", "color": "#FB8C00", "icon": "🛏", "sensitiveDefault": false },
-    { "id": "cat-08", "name": "Government Departments", "color": "#3949AB", "icon": "🏛", "sensitiveDefault": false },
-    { "id": "cat-09", "name": "Health Services", "color": "#43A047", "icon": "🏥", "sensitiveDefault": false },
-    { "id": "cat-10", "name": "Legal Assistance & Justice Services", "color": "#1E3A5F", "icon": "⚖", "sensitiveDefault": false },
-    { "id": "cat-11", "name": "Immigration, Consular & Documentation Services", "color": "#5E35B1", "icon": "🌍", "sensitiveDefault": false },
-    { "id": "cat-12", "name": "Anti-Human Trafficking Services", "color": "#C62828", "icon": "🔗", "sensitiveDefault": true },
-    { "id": "cat-13", "name": "Emergency Contacts", "color": "#E53935", "icon": "🚨", "sensitiveDefault": false }
+    { "id": "cat-01", "name": "Gender-Based Violence & Victim Support", "color": "#D81B60", "icon": "🛡", "sensitiveDefault": false },
+    { "id": "cat-02", "name": "Child Protection & Welfare", "color": "#8E24AA", "icon": "👶", "sensitiveDefault": false },
+    { "id": "cat-03", "name": "Mental Health", "color": "#2E7D32", "icon": "🧠", "sensitiveDefault": false },
+    { "id": "cat-04", "name": "Substance Abuse Services", "color": "#00897B", "icon": "💊", "sensitiveDefault": false },
+    { "id": "cat-05", "name": "Shelters, Safe Houses & Residential Care", "color": "#F57C00", "icon": "🏠", "sensitiveDefault": true },
+    { "id": "cat-06", "name": "Homeless Shelters", "color": "#FB8C00", "icon": "🛏", "sensitiveDefault": false },
+    { "id": "cat-07", "name": "Government Departments", "color": "#3949AB", "icon": "🏛", "sensitiveDefault": false },
+    { "id": "cat-08", "name": "Health Services", "color": "#43A047", "icon": "🏥", "sensitiveDefault": false },
+    { "id": "cat-09", "name": "Legal Assistance & Justice Services", "color": "#1E3A5F", "icon": "⚖", "sensitiveDefault": false },
+    { "id": "cat-10", "name": "Documentation & Immigration Services", "color": "#5E35B1", "icon": "🌍", "sensitiveDefault": false },
+    { "id": "cat-11", "name": "Anti-Human Trafficking Services", "color": "#C62828", "icon": "🔗", "sensitiveDefault": true },
+    { "id": "cat-12", "name": "Emergency Contacts", "color": "#E53935", "icon": "🚨", "sensitiveDefault": false },
+    { "id": "cat-13", "name": "DIC & HCBC", "color": "#008000", "icon": "🏠", "sensitiveDefault": false }
   ],
   "providers": [
     {
@@ -37,7 +37,7 @@
     {
       "id": "prov-002",
       "name": "Joburg Child Welfare",
-      "category": "Child Protection & Child Welfare",
+      "category": "Child Protection & Welfare",
       "tags": ["Child Protection", "Child & Youth Care", "Social Work", "Family Support", "Safeguarding"],
       "services": "Child protection services, child welfare support, statutory care coordination, and family preservation",
       "contactPerson": "Child Protection Intake Desk",
@@ -72,10 +72,10 @@
     },
     {
       "id": "prov-004",
-      "name": "Eldorado Safe Place",
+      "name": "No More Victims",
       "category": "Shelters, Safe Houses & Residential Care",
       "tags": ["Safe House", "Shelter", "Emergency Accommodation", "GBV", "Safeguarding"],
-      "services": "Protected emergency shelter and crisis accommodation for survivors requiring confidential placement",
+      "services": "Protected emergency shelter and crisis accommodation for children",
       "contactPerson": "Placement Intake Coordinator",
       "telephone": "+27110000004",
       "cellphone": null,
