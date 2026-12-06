@@ -1,7 +1,8 @@
 import {
   loadInitialDirectory,
   writeLocalState,
-  getStoredManagerPasscode
+  getStoredManagerPasscode,
+  sanitizeProvider
 } from './storage.js';
 import {
   applyPreferences,
@@ -41,7 +42,7 @@ function normalizeProviderCategories(provider) {
     : [];
   const legacyPrimary = allowed.has(provider.category) ? provider.category : '';
   const categories = [...new Set(existing.length ? existing : (legacyPrimary ? [legacyPrimary] : []))];
-  return { ...provider, categories, category: categories[0] || provider.category || '' };
+  return sanitizeProvider({ ...provider, categories, category: categories[0] || provider.category || '' });
 }
 
 const state = {
@@ -136,7 +137,7 @@ function exportDirectoryJson() {
         {
           version: state.version,
           categories: state.categories,
-          providers: state.providers
+          providers: state.providers.map(sanitizeProvider)
         },
         null,
         2
@@ -384,7 +385,7 @@ function renderSettingsView() {
 
         <label style="display:flex;align-items:center;gap:8px;margin-top:4px;">
           <input id="mgr-sensitive" type="checkbox" ${editingProvider?.sensitiveService ? 'checked' : ''}>
-          <span>Mark as Sensitive Service (suppresses physical address)</span>
+          <span>Mark as Sensitive Service (keeps only name and category)</span>
         </label>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
@@ -411,13 +412,38 @@ function renderSettingsView() {
     </div>
   `;
 
+  const sensitiveBox = document.getElementById('mgr-sensitive');
+  const lockIds = ['mgr-services', 'mgr-contact', 'mgr-tel', 'mgr-email', 'mgr-hours', 'mgr-coverage', 'mgr-address', 'mgr-tags', 'mgr-referral'];
+  const lockFields = (locked) => lockIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (locked) el.value = '';
+    el.disabled = locked;
+    if (id === 'mgr-services') el.required = !locked;
+  });
+  sensitiveBox?.addEventListener('change', () => {
+    if (sensitiveBox.checked) {
+      const hasDetails = lockIds
+        .filter((id) => id !== 'mgr-coverage')
+        .some((id) => document.getElementById(id)?.value.trim())
+        || Boolean(editingProvider && (editingProvider.coverageArea || editingProvider.notes || editingProvider.cellphone));
+      if (hasDetails && !window.confirm('Marking this provider as Sensitive permanently clears its services, contact details, address, tags and notes. Only the name and category are kept. Continue?')) {
+        sensitiveBox.checked = false;
+        return;
+      }
+    }
+    lockFields(sensitiveBox.checked);
+  });
+  if (sensitiveBox?.checked) lockFields(true);
+
   document.getElementById('mgr-provider-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = document.getElementById('mgr-name').value.trim();
     const categories = [...document.querySelectorAll('input[name="mgr-categories"]:checked')].map((input) => input.value);
     const category = categories[0] || '';
     const services = document.getElementById('mgr-services').value.trim();
-    if (!name || !services) return;
+    const isSensitiveEntry = document.getElementById('mgr-sensitive').checked;
+    if (!name || (!services && !isSensitiveEntry)) return;
     if (!categories.length) { showToast('Select at least one service category'); return; }
 
     const tags = document
@@ -426,7 +452,7 @@ function renderSettingsView() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const payload = {
+    const payload = sanitizeProvider({
       id: editingProvider ? editingProvider.id : `prov-${Date.now()}`,
       name,
       category,
@@ -444,7 +470,7 @@ function renderSettingsView() {
       notes: editingProvider?.notes || null,
       sensitiveService: document.getElementById('mgr-sensitive').checked,
       status: editingProvider?.status || 'ACTIVE'
-    };
+    });
 
     if (editingProvider) {
       state.providers = state.providers.map((item) => (item.id === editingProvider.id ? payload : item));
@@ -542,12 +568,15 @@ function registerServiceWorker() {
 async function init() {
   registerServiceWorker();
 
+  let updatedVersion = '';
   try {
     const loaded = await loadInitialDirectory();
+    if (loaded.updatedFrom) updatedVersion = loaded.version;
     state.version = loaded.version;
     state.categories = PATHWAY_CATEGORIES.map((category) => ({ ...category }));
     state.providers = loaded.providers.map(normalizeProviderCategories);
     state.prefs = { ...state.prefs, ...(loaded.prefs || {}) };
+    writeLocalState(state);
   } catch {
     showToast('Running in fallback mode');
   }
@@ -618,6 +647,7 @@ async function init() {
   });
 
   await runSplash();
+  if (updatedVersion) showToast(`Directory updated to v${updatedVersion}`);
 }
 
 init();

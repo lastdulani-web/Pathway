@@ -38,7 +38,9 @@ export function searchProviders(providers, query, activeCategory) {
     if (activeCategory && !belongsToCategory) return false;
     if (!q) return true;
 
-    const haystack = [
+    const haystack = (p.sensitiveService
+      ? [p.name, p.category, ...providerCategories]
+      : [
       p.name,
       p.category,
       ...providerCategories,
@@ -46,7 +48,7 @@ export function searchProviders(providers, query, activeCategory) {
       p.services,
       p.contactPerson,
       p.coverageArea
-    ]
+    ])
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
@@ -132,13 +134,13 @@ export function renderProviderList(container, providers, onOpenProvider) {
       <article class="card">
         <div class="provider-category-label">${escapeHtml((Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category]).filter(Boolean).join(' · ') || 'Service Provider')}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
         <h3 style="margin:4px 0 6px;">${escapeHtml(p.name)}</h3>
-        <p style="margin:0 0 10px;">${escapeHtml(p.services || '')}</p>
+        ${p.sensitiveService ? '' : `<p style="margin:0 0 10px;">${escapeHtml(p.services || '')}</p>`}
         <div class="muted" style="font-size:0.85rem;margin-bottom:10px;">
-          ${p.coverageArea ? `Coverage: ${escapeHtml(p.coverageArea)}` : ''}
+          ${p.coverageArea && !p.sensitiveService ? `Coverage: ${escapeHtml(p.coverageArea)}` : ''}
         </div>
         <button type="button" class="btn btn-primary" data-id="${escapeHtml(p.id)}">
           View Referral Details
-          <span>Call, email, copy, or share</span>
+          <span>${p.sensitiveService ? 'How to arrange access' : 'Call, email, copy, or share'}</span>
         </button>
       </article>
     `)
@@ -157,6 +159,23 @@ export function renderProviderDetail(container, provider) {
     ? provider.categories
     : (provider.category ? [provider.category] : []);
   const categorySummary = providerCategories.join(' · ') || 'Service';
+  if (isSensitive) {
+    container.innerHTML = `
+      <div class="card">
+        <div class="provider-category-label">${escapeHtml(categorySummary)} • Sensitive Service</div>
+        <h2 style="margin:4px 0 12px;">${escapeHtml(provider.name)}</h2>
+        <div class="sensitive-banner">
+          <strong>Sensitive Service</strong><br>
+          Details for this service are intentionally not kept in PATHWAY. To arrange access or placement, please contact:<br>
+          • SAPS<br>
+          • Your social worker<br>
+          • Johannesburg Child Welfare
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   const subject = encodeURIComponent(`Referral Enquiry - ${categorySummary}`);
   const mailHref = provider.email ? `mailto:${encodeURIComponent(provider.email)}?subject=${subject}` : '';
   const telHref = provider.telephone ? `tel:${encodeURIComponent(provider.telephone)}` : '';
