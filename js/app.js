@@ -153,50 +153,129 @@ function exportDirectoryJson() {
   showToast('Directory exported');
 }
 
+function updateThemeControl() {
+  const button = document.getElementById('theme-toggle-btn');
+  if (!button) return;
+  const dark = state.prefs.theme === 'dark';
+  button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  button.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  button.setAttribute('aria-pressed', String(dark));
+}
+
 function renderSettingsView() {
   const panel = document.getElementById('settings-panel');
   const mgrPanel = document.getElementById('manager-panel');
   if (!panel) return;
 
+  const isLarge = state.prefs.fontScale > 1;
+  const isHighContrast = state.prefs.contrast === 'high';
+
   panel.innerHTML = `
-    <div class="card">
-      <h2>Settings &amp; Accessibility</h2>
-      <p class="muted">Zero beneficiary data is collected or stored on this device.</p>
-      <button id="toggle-theme-btn" type="button" class="btn btn-secondary">
-        Appearance: ${state.prefs.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-        <span>Tap to switch light/dark theme</span>
-      </button>
-      <button id="toggle-font-btn" type="button" class="btn btn-secondary">
-        Text Size: ${state.prefs.fontScale > 1 ? 'Larger Font (115%)' : 'Standard Font (100%)'}
-        <span>Tap to adjust readability</span>
-      </button>
-      <button id="toggle-contrast-btn" type="button" class="btn btn-secondary">
-        Contrast: ${state.prefs.contrast === 'high' ? 'High Contrast' : 'Normal'}
-        <span>Tap to toggle high contrast borders</span>
-      </button>
-      <button id="unlock-manager-btn" type="button" class="btn btn-primary">
-        ${state.managerUnlocked ? 'Directory Manager Mode (Unlocked)' : 'Unlock Directory Manager Mode'}
-        <span>Requires manager password</span>
-      </button>
+    <div class="settings-intro">
+      <span class="settings-kicker">YOUR EXPERIENCE</span>
+      <h2>Settings</h2>
+      <p>Make PATHWAY more comfortable and accessible to use.</p>
     </div>
-    <div class="card">
-      <h3>About Pathway</h3>
-      <p class="muted">Version ${escapeHtml(state.version)} • Offline-first community resource &amp; referral navigator.</p>
-    </div>
+
+    <section class="settings-card" aria-labelledby="readability-heading">
+      <div class="settings-section-heading">
+        <span class="settings-symbol" aria-hidden="true">Aa</span>
+        <div><h3 id="readability-heading">Readability</h3><p>Adjust how information appears on screen</p></div>
+      </div>
+
+      <div class="settings-control-block">
+        <div class="settings-control-title"><strong>Text size</strong><span class="settings-current-value">${isLarge ? '115%' : '100%'}</span></div>
+        <div class="settings-segmented" role="group" aria-label="Text size">
+          <button type="button" class="settings-segment ${!isLarge ? 'is-active' : ''}" data-font-scale="1" aria-pressed="${!isLarge}"><span class="segment-sample standard-sample">Aa</span><span>Standard</span></button>
+          <button type="button" class="settings-segment ${isLarge ? 'is-active' : ''}" data-font-scale="1.15" aria-pressed="${isLarge}"><span class="segment-sample large-sample">Aa</span><span>Large</span></button>
+        </div>
+        <p class="settings-hint">Choose the size that feels most comfortable to read.</p>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-control-block">
+        <div class="settings-control-title"><strong>Contrast</strong><span class="settings-current-value">${isHighContrast ? 'High contrast' : 'Standard'}</span></div>
+        <button id="toggle-contrast-btn" type="button" class="contrast-option ${isHighContrast ? 'is-enabled' : ''}" aria-pressed="${isHighContrast}">
+          <span class="contrast-preview" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="contrast-copy"><strong>${isHighContrast ? 'High contrast is on' : 'Standard contrast'}</strong><small>${isHighContrast ? 'Stronger outlines and clearer boundaries' : 'A softer, balanced visual appearance'}</small></span>
+          <span class="settings-switch" aria-hidden="true"><i></i></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="settings-card manager-access-card">
+      <div class="settings-section-heading">
+        <span class="settings-symbol manager-symbol" aria-hidden="true">⌘</span>
+        <div><h3>Directory management</h3><p>Maintain the community service directory</p></div>
+      </div>
+      <button id="unlock-manager-btn" type="button" class="manager-access-button">
+        <span><strong>${state.managerUnlocked ? 'Directory Manager unlocked' : 'Open Directory Manager'}</strong><small>${state.managerUnlocked ? 'Add, edit, archive and back up providers' : 'Restricted access for authorised directory managers'}</small></span>
+        <span class="access-arrow" aria-hidden="true">→</span>
+      </button>
+    </section>
+
+    <section class="settings-card about-card" aria-labelledby="about-heading">
+      <div class="settings-section-heading">
+        <span class="settings-symbol about-symbol" aria-hidden="true">i</span>
+        <div><h3 id="about-heading">About PATHWAY</h3><p>Purpose, principles and product information</p></div>
+      </div>
+      <p class="about-purpose">PATHWAY is an offline-first Community Resource &amp; Referral Navigator designed to help frontline social service practitioners find relevant services and referral contacts more easily.</p>
+      <div class="about-principles">
+        <div><span class="principle-mark">01</span><span><strong>Connect people to services</strong><small>Make community resources easier to discover and navigate.</small></span></div>
+        <div><span class="principle-mark">02</span><span><strong>Work offline</strong><small>Keep essential directory information available on the device.</small></span></div>
+        <div><span class="principle-mark">03</span><span><strong>Protect confidentiality</strong><small>PATHWAY is not a client-record system. Never enter client or beneficiary data.</small></span></div>
+      </div>
+      <div class="about-meta-grid">
+        <div><span>VERSION</span><strong>${escapeHtml(state.version)}</strong></div>
+        <div><span>DESIGNED BY</span><strong>Last Dulani</strong></div>
+      </div>
+      <div class="version-history">
+        <h4>Version history</h4>
+        <div class="version-entry"><span class="version-dot"></span><div><strong>Version ${escapeHtml(state.version)} <em>Current</em></strong><small>Offline-first service directory, category-based discovery, provider referrals, directory management and accessibility preferences.</small></div></div>
+        <p class="settings-hint">Earlier release notes are not available in this build. Future updates will be recorded here.</p>
+      </div>
+    </section>
+
+    <section class="settings-card guide-card" aria-labelledby="guide-heading">
+      <div class="settings-section-heading">
+        <span class="settings-symbol guide-symbol" aria-hidden="true">?</span>
+        <div><h3 id="guide-heading">How to use PATHWAY</h3><p>A quick guide to getting started</p></div>
+      </div>
+      <div class="guide-role">
+        <span class="guide-role-number">01</span>
+        <div><h4>For Social Service Practitioners</h4>
+          <ol>
+            <li>Select <strong>Social Service Practitioner</strong> on the welcome screen.</li>
+            <li>Choose a service category or use the search bar to find a provider.</li>
+            <li>Open a provider to view services, contact details, coverage and referral requirements.</li>
+            <li>Use the available call, email, copy or share actions to work with the referral information.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="guide-role">
+        <span class="guide-role-number">02</span>
+        <div><h4>For Directory Managers</h4>
+          <ol>
+            <li>Select <strong>Directory Manager</strong> and enter the manager password.</li>
+            <li>Add a provider or edit an existing listing. Select every category that genuinely applies.</li>
+            <li>Keep contact information accurate and archive listings that are no longer active.</li>
+            <li>Export a directory backup regularly and store it securely.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="guide-warning"><strong>Confidentiality reminder</strong><span>NEVER ENTER YOUR CLIENT'S DATA. Do not store names, identity numbers, case notes, contact details or any other identifiable beneficiary information in PATHWAY.</span></div>
+      <p class="guide-offline-note">PATHWAY stores directory information locally on this device. Keep the device secure and verify provider details before making a referral.</p>
+    </section>
   `;
 
-  document.getElementById('toggle-theme-btn')?.addEventListener('click', () => {
-    state.prefs.theme = state.prefs.theme === 'dark' ? 'light' : 'dark';
-    applyPreferences(state.prefs);
-    writeLocalState(state);
-    renderSettingsView();
-  });
-
-  document.getElementById('toggle-font-btn')?.addEventListener('click', () => {
-    state.prefs.fontScale = state.prefs.fontScale > 1 ? 1 : 1.15;
-    applyPreferences(state.prefs);
-    writeLocalState(state);
-    renderSettingsView();
+  panel.querySelectorAll('[data-font-scale]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.prefs.fontScale = Number(button.dataset.fontScale) === 1.15 ? 1.15 : 1;
+      applyPreferences(state.prefs);
+      writeLocalState(state);
+      renderSettingsView();
+    });
   });
 
   document.getElementById('toggle-contrast-btn')?.addEventListener('click', () => {
@@ -494,6 +573,15 @@ async function init() {
     } else {
       setView('role');
     }
+  });
+
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  updateThemeControl();
+  themeToggleBtn?.addEventListener('click', () => {
+    state.prefs.theme = state.prefs.theme === 'dark' ? 'light' : 'dark';
+    applyPreferences(state.prefs);
+    writeLocalState(state);
+    updateThemeControl();
   });
 
   settingsBtn?.addEventListener('click', () => {

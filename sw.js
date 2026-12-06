@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pathway-v2-2';
+const CACHE_NAME = 'pathway-v2-3';
 const ASSETS = [
   './',
   './index.html',

@@ -39,7 +39,18 @@
       <h1>PATHWAY</h1>
       <small id="header-subtitle">EPFCC Referral Navigator</small>
     </div>
-    <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings">⚙</button>
+    <div class="header-actions" aria-label="Display and app settings">
+      <button id="theme-toggle-btn" class="icon-btn theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+        </svg>
+        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z"></path>
+        </svg>
+      </button>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings">⚙</button>
+    </div>
   </header>
 
   <main id="app" tabindex="-1">
