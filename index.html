@@ -12,7 +12,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Pathway">
-  <title></title>
+  <title>PATHWAY — Community Resource &amp; Referral Navigator</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -42,9 +42,7 @@
     <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings">⚙</button>
   </header>
 
-  <!-- Main View Container (Populated / Controlled by js/app.js & js/ui.js) -->
   <main id="app" tabindex="-1">
-    <!-- Stage 2: Role Selection -->
     <section id="view-role" class="view" aria-labelledby="role-heading">
       <div class="card welcome-card">
         <h2 id="role-heading">Hi, Welcome to Pathway</h2>
@@ -54,36 +52,32 @@
           <span>Search service providers &amp; referral resources</span>
         </button>
         <button id="role-manager-btn" class="btn btn-secondary" type="button">
-          DirectoryManager
+          Directory Manager
           <span>Maintain &amp; update the service directory (PIN / Password)</span>
         </button>
       </div>
     </section>
 
-    <!-- Service Discovery (Practitioner Mode) -->
     <section id="view-discovery" class="view" hidden>
       <div class="search-box">
         <label for="search-input" class="sr-only">What service are you looking for?</label>
         <input id="search-input" type="search" placeholder="What service are you looking for? (e.g. child, shelter, legal)" autocomplete="off">
         <button id="clear-search-btn" type="button" aria-label="Clear search" hidden>×</button>
       </div>
-      <div id="category-grid" class="category-grid" role="list"></div>
+      <div id="category-grid" class="category-grid"></div>
       <div id="results-section"></div>
     </section>
 
-    <!-- Provider Detail View -->
     <section id="view-provider" class="view" hidden>
       <div id="provider-detail"></div>
     </section>
 
-    <!-- Settings & Directory Manager View -->
     <section id="view-settings" class="view" hidden>
       <div id="settings-panel"></div>
       <div id="manager-panel" hidden></div>
     </section>
   </main>
 
-  <!-- Toast / Status Banner -->
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="js/app.js"></script>

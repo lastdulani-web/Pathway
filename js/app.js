@@ -20,7 +20,7 @@ const state = {
   prefs: { theme: 'light', contrast: 'normal', fontScale: 1 },
   activeCategory: '',
   searchQuery: '',
-  previousView: 'view-role',
+  previousView: 'role',
   managerUnlocked: false,
   editingProviderId: null
 };
@@ -65,25 +65,37 @@ async function runSplash() {
   splash.remove();
 }
 
+function openProvider(providerId) {
+  const found = state.providers.find((p) => p.id === providerId);
+  if (!found) return;
+
+  renderProviderDetail(document.getElementById('provider-detail'), found);
+  setView('provider');
+}
+
 function refreshDiscovery() {
+  const categoryGrid = document.getElementById('category-grid');
+  const resultsSection = document.getElementById('results-section');
+
   renderCategories(
-    document.getElementById('category-grid'),
+    categoryGrid,
     state.categories,
     state.activeCategory,
+    state.providers,
+    state.searchQuery,
     (catName) => {
       state.activeCategory = state.activeCategory === catName ? '' : catName;
       refreshDiscovery();
-    }
+    },
+    openProvider
   );
 
-  const matches = searchProviders(state.providers, state.searchQuery, state.activeCategory);
-  renderProviderList(document.getElementById('results-section'), matches, (providerId) => {
-    const found = state.providers.find((p) => p.id === providerId);
-    if (found) {
-      renderProviderDetail(document.getElementById('provider-detail'), found);
-      setView('provider');
-    }
-  });
+  if (state.searchQuery.trim() && !state.activeCategory) {
+    const matches = searchProviders(state.providers, state.searchQuery, '');
+    renderProviderList(resultsSection, matches, openProvider);
+  } else {
+    resultsSection.innerHTML = '';
+  }
 }
 
 function exportDirectoryJson() {
@@ -106,7 +118,7 @@ function exportDirectoryJson() {
   a.href = url;
   a.download = 'pathway-directory-backup.json';
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('Directory exported');
 }
 
@@ -188,7 +200,7 @@ function renderSettingsView() {
       return `
         <div style="border-top:1px solid var(--line);padding:10px 0;">
           <div><strong>${escapeHtml(p.name)}</strong> ${isArchived ? '<span class="muted">(ARCHIVED)</span>' : ''}</div>
-          <div class="muted" style="font-size:0.85rem;">${escapeHtml(p.category)}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
+          <div class="muted" style="font-size:0.85rem;">${escapeHtml(p.category || '')}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
             <button type="button" class="btn btn-secondary mgr-edit-btn" data-id="${escapeHtml(p.id)}">Edit</button>
             <button type="button" class="btn btn-secondary mgr-toggle-status-btn" data-id="${escapeHtml(p.id)}">
@@ -378,6 +390,8 @@ function renderSettingsView() {
       showToast('Directory imported');
     } catch {
       showToast('Could not read JSON file');
+    } finally {
+      e.target.value = '';
     }
   });
 }

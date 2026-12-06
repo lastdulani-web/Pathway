@@ -28,12 +28,20 @@ export function searchProviders(providers, query, activeCategory) {
 
   return providers.filter((p) => {
     if (p.status && p.status.toUpperCase() !== 'ACTIVE') return false;
-    if (activeCategory && p.category !== activeCategory) return false;
+
+    // Backward-compatible category membership:
+    // supports the existing single category and a future categories array.
+    const providerCategories = Array.isArray(p.categories) ? p.categories : [];
+    const belongsToCategory =
+      p.category === activeCategory || providerCategories.includes(activeCategory);
+
+    if (activeCategory && !belongsToCategory) return false;
     if (!q) return true;
 
     const haystack = [
       p.name,
       p.category,
+      ...providerCategories,
       ...(Array.isArray(p.tags) ? p.tags : []),
       p.services,
       p.contactPerson,
@@ -47,19 +55,54 @@ export function searchProviders(providers, query, activeCategory) {
   });
 }
 
-export function renderCategories(container, categories, activeCategory, onSelect) {
+export function renderCategories(
+  container,
+  categories,
+  activeCategory,
+  providers,
+  query,
+  onSelect,
+  onOpenProvider
+) {
+  if (!container) return;
+
   container.innerHTML = categories
     .map((cat) => {
       const selected = activeCategory === cat.name;
+      const matches = selected
+        ? searchProviders(providers, query, cat.name)
+        : [];
+
       return `
-        <button
-          type="button"
-          class="cat-card"
-          style="border-top-color:${escapeHtml(cat.color || '#1E3A5F')};${selected ? 'outline:2px solid #1E3A5F;' : ''}"
-          data-category="${escapeHtml(cat.name)}"
-        >
-          <div>${escapeHtml(cat.icon || '📌')} ${escapeHtml(cat.name)}</div>
-        </button>
+        <section class="category-item ${selected ? 'is-expanded' : ''}" style="--category-accent:${escapeHtml(cat.color || '#1E3A5F')}">
+          <button
+            type="button"
+            class="cat-card ${selected ? 'is-selected' : ''}"
+            data-category="${escapeHtml(cat.name)}"
+            aria-expanded="${selected}"
+          >
+            <span class="cat-icon" aria-hidden="true">
+              ${escapeHtml(cat.icon || '📌')}
+            </span>
+            <span class="cat-card-content">
+              <span class="cat-card-title">${escapeHtml(cat.name)}</span>
+              <span class="cat-card-meta">
+                ${selected ? 'Hide service providers' : 'Explore available services'}
+              </span>
+            </span>
+            <span class="cat-chevron" aria-hidden="true">
+              ${selected ? '⌃' : '⌄'}
+            </span>
+          </button>
+
+          <div class="category-providers" ${selected ? '' : 'hidden'}>
+            <div class="category-providers-heading">
+              <span>AVAILABLE SERVICE PROVIDERS</span>
+              <span class="provider-count">${matches.length}</span>
+            </div>
+            <div class="category-provider-list"></div>
+          </div>
+        </section>
       `;
     })
     .join('');
@@ -67,9 +110,18 @@ export function renderCategories(container, categories, activeCategory, onSelect
   container.querySelectorAll('.cat-card').forEach((btn) => {
     btn.addEventListener('click', () => onSelect(btn.dataset.category));
   });
+
+  container.querySelectorAll('.category-item.is-expanded').forEach((item) => {
+    const list = item.querySelector('.category-provider-list');
+    const category = item.querySelector('.cat-card')?.dataset.category;
+    const matches = searchProviders(providers, query, category);
+    renderProviderList(list, matches, onOpenProvider);
+  });
 }
 
 export function renderProviderList(container, providers, onOpenProvider) {
+  if (!container) return;
+
   if (!providers.length) {
     container.innerHTML = `<div class="card"><p class="muted">No matching service providers found. Try another keyword or clear your filter.</p></div>`;
     return;
@@ -78,7 +130,7 @@ export function renderProviderList(container, providers, onOpenProvider) {
   container.innerHTML = providers
     .map((p) => `
       <article class="card">
-        <div class="muted" style="font-size:0.8rem;font-weight:700;">${escapeHtml(p.category)}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
+        <div class="muted" style="font-size:0.8rem;font-weight:700;">${escapeHtml(p.category || 'Service Provider')}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
         <h3 style="margin:4px 0 6px;">${escapeHtml(p.name)}</h3>
         <p style="margin:0 0 10px;">${escapeHtml(p.services || '')}</p>
         <div class="muted" style="font-size:0.85rem;margin-bottom:10px;">
@@ -124,7 +176,7 @@ export function renderProviderDetail(container, provider) {
 
   const shareText = [
     provider.name,
-    `Category: ${provider.category}`,
+    `Category: ${provider.category || 'Service'}`,
     provider.telephone ? `Tel: ${provider.telephone}` : null,
     provider.email ? `Email: ${provider.email}` : null,
     isSensitive ? 'Location restricted — coordinate via approved intake/social worker.' : (provider.address ? `Address: ${provider.address}` : null)
@@ -134,7 +186,7 @@ export function renderProviderDetail(container, provider) {
 
   container.innerHTML = `
     <div class="card">
-      <div class="muted" style="font-size:0.8rem;font-weight:700;">${escapeHtml(provider.category)}</div>
+      <div class="muted" style="font-size:0.8rem;font-weight:700;">${escapeHtml(provider.category || 'Service Provider')}</div>
       <h2 style="margin:4px 0 8px;">${escapeHtml(provider.name)}</h2>
       <p>${escapeHtml(provider.services || '')}</p>
       <hr style="border:0;border-top:1px solid var(--line);margin:12px 0;">
