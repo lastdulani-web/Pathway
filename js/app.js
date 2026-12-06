@@ -13,6 +13,37 @@ import {
   escapeHtml
 } from './ui.js';
 
+
+// PATHWAY's authoritative category set. Keep names stable because providers
+// use these exact values for category membership and filtering.
+const PATHWAY_CATEGORIES = [
+  { name: 'Gender-Based Violence & Victim Support', icon: '🧡', color: '#F57C00', sensitiveDefault: true },
+  { name: 'Child Protection & Welfare', icon: '🛡️', color: '#C62828', sensitiveDefault: true },
+  { name: 'Mental Health', icon: '🧠', color: '#6A5ACD' },
+  { name: 'Substance Abuse Services', icon: '🌿', color: '#388E3C' },
+  { name: 'Shelters, Safe Houses & Residential Care', icon: '🏠', color: '#00897B', sensitiveDefault: true },
+  { name: 'Homeless Shelters', icon: '🛏️', color: '#795548' },
+  { name: 'Government Departments', icon: '🏛️', color: '#455A64' },
+  { name: 'Health Services', icon: '✚', color: '#1976D2' },
+  { name: 'Legal Assistance & Justice Services', icon: '⚖️', color: '#5D4037' },
+  { name: 'Documentation & Immigration Services', icon: '🪪', color: '#546E7A' },
+  { name: 'Anti-Human Trafficking Services', icon: '🕊️', color: '#7B1FA2', sensitiveDefault: true },
+  { name: 'HIV Related Support Services', icon: '🎗️', color: '#AD1457' },
+  { name: 'Municipal services', icon: '🏙️', color: '#607D8B' },
+  { name: 'Schools', icon: '🎓', color: '#D4A017' },
+  { name: 'Emergency Contacts', icon: '🚨', color: '#D84315' }
+];
+
+function normalizeProviderCategories(provider) {
+  const allowed = new Set(PATHWAY_CATEGORIES.map((category) => category.name));
+  const existing = Array.isArray(provider.categories)
+    ? provider.categories.filter((name) => allowed.has(name))
+    : [];
+  const legacyPrimary = allowed.has(provider.category) ? provider.category : '';
+  const categories = [...new Set(existing.length ? existing : (legacyPrimary ? [legacyPrimary] : []))];
+  return { ...provider, categories, category: categories[0] || provider.category || '' };
+}
+
 const state = {
   version: '2.1.0',
   categories: [],
@@ -187,11 +218,17 @@ function renderSettingsView() {
     ? state.providers.find((p) => p.id === state.editingProviderId) || null
     : null;
 
+  const selectedCategories = Array.isArray(editingProvider?.categories)
+    ? editingProvider.categories
+    : (editingProvider?.category ? [editingProvider.category] : []);
   const categoryOptions = state.categories
-    .map((c) => {
-      const selected = (editingProvider?.category || state.categories[0]?.name || '') === c.name ? 'selected' : '';
-      return `<option value="${escapeHtml(c.name)}" ${selected}>${escapeHtml(c.name)}</option>`;
-    })
+    .map((c) => `
+      <label class="mgr-category-option">
+        <input type="checkbox" name="mgr-categories" value="${escapeHtml(c.name)}" ${selectedCategories.includes(c.name) ? 'checked' : ''}>
+        <span class="mgr-category-swatch" style="--category-accent:${escapeHtml(c.color || '#1E3A5F')}"></span>
+        <span>${escapeHtml(c.name)}</span>
+      </label>
+    `)
     .join('');
 
   const providerRows = state.providers
@@ -200,7 +237,7 @@ function renderSettingsView() {
       return `
         <div style="border-top:1px solid var(--line);padding:10px 0;">
           <div><strong>${escapeHtml(p.name)}</strong> ${isArchived ? '<span class="muted">(ARCHIVED)</span>' : ''}</div>
-          <div class="muted" style="font-size:0.85rem;">${escapeHtml(p.category || '')}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
+          <div class="muted" style="font-size:0.85rem;">${escapeHtml((Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category]).filter(Boolean).join(' · '))}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
             <button type="button" class="btn btn-secondary mgr-edit-btn" data-id="${escapeHtml(p.id)}">Edit</button>
             <button type="button" class="btn btn-secondary mgr-toggle-status-btn" data-id="${escapeHtml(p.id)}">
@@ -224,11 +261,11 @@ function renderSettingsView() {
           <input id="mgr-name" type="text" required value="${escapeHtml(editingProvider?.name || '')}" style="width:100%;padding:8px;margin-top:4px;">
         </label>
 
-        <label class="muted" style="font-size:0.85rem;">Category *
-          <select id="mgr-category" style="width:100%;padding:8px;margin-top:4px;">
-            ${categoryOptions}
-          </select>
-        </label>
+        <fieldset class="mgr-category-fieldset">
+          <legend>Service Categories *</legend>
+          <p class="muted mgr-category-help">Select every category that genuinely applies. The first selected category becomes the primary category for older PATHWAY versions.</p>
+          <div class="mgr-category-options">${categoryOptions}</div>
+        </fieldset>
 
         <label class="muted" style="font-size:0.85rem;">Services Offered *
           <input id="mgr-services" type="text" required value="${escapeHtml(editingProvider?.services || '')}" style="width:100%;padding:8px;margin-top:4px;">
@@ -298,9 +335,11 @@ function renderSettingsView() {
   document.getElementById('mgr-provider-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = document.getElementById('mgr-name').value.trim();
-    const category = document.getElementById('mgr-category').value;
+    const categories = [...document.querySelectorAll('input[name="mgr-categories"]:checked')].map((input) => input.value);
+    const category = categories[0] || '';
     const services = document.getElementById('mgr-services').value.trim();
     if (!name || !services) return;
+    if (!categories.length) { showToast('Select at least one service category'); return; }
 
     const tags = document
       .getElementById('mgr-tags')
@@ -312,6 +351,7 @@ function renderSettingsView() {
       id: editingProvider ? editingProvider.id : `prov-${Date.now()}`,
       name,
       category,
+      categories,
       tags,
       services,
       contactPerson: document.getElementById('mgr-contact').value.trim() || null,
@@ -379,10 +419,10 @@ function renderSettingsView() {
         showToast('Invalid JSON: missing providers array');
         return;
       }
-      if (Array.isArray(parsed.categories) && parsed.categories.length) {
-        state.categories = parsed.categories;
-      }
-      state.providers = parsed.providers;
+      // The current PATHWAY category set is authoritative; imported legacy
+      // category definitions must not restore retired categories.
+      state.categories = PATHWAY_CATEGORIES.map((category) => ({ ...category }));
+      state.providers = parsed.providers.map(normalizeProviderCategories);
       state.editingProviderId = null;
       writeLocalState(state);
       refreshDiscovery();
@@ -426,13 +466,14 @@ async function init() {
   try {
     const loaded = await loadInitialDirectory();
     state.version = loaded.version;
-    state.categories = loaded.categories;
-    state.providers = loaded.providers;
+    state.categories = PATHWAY_CATEGORIES.map((category) => ({ ...category }));
+    state.providers = loaded.providers.map(normalizeProviderCategories);
     state.prefs = { ...state.prefs, ...(loaded.prefs || {}) };
   } catch {
     showToast('Running in fallback mode');
   }
 
+  if (!state.categories.length) state.categories = PATHWAY_CATEGORIES.map((category) => ({ ...category }));
   applyPreferences(state.prefs);
 
   document.getElementById('role-practitioner-btn')?.addEventListener('click', () => {

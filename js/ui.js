@@ -130,7 +130,7 @@ export function renderProviderList(container, providers, onOpenProvider) {
   container.innerHTML = providers
     .map((p) => `
       <article class="card">
-        <div class="muted" style="font-size:0.8rem;font-weight:700;">${escapeHtml(p.category || 'Service Provider')}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
+        <div class="provider-category-label">${escapeHtml((Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category]).filter(Boolean).join(' · ') || 'Service Provider')}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
         <h3 style="margin:4px 0 6px;">${escapeHtml(p.name)}</h3>
         <p style="margin:0 0 10px;">${escapeHtml(p.services || '')}</p>
         <div class="muted" style="font-size:0.85rem;margin-bottom:10px;">
@@ -153,7 +153,11 @@ export function renderProviderDetail(container, provider) {
   if (!provider) return;
 
   const isSensitive = Boolean(provider.sensitiveService);
-  const subject = encodeURIComponent(`Referral Enquiry - ${provider.category || 'Service'}`);
+  const providerCategories = Array.isArray(provider.categories) && provider.categories.length
+    ? provider.categories
+    : (provider.category ? [provider.category] : []);
+  const categorySummary = providerCategories.join(' · ') || 'Service';
+  const subject = encodeURIComponent(`Referral Enquiry - ${categorySummary}`);
   const mailHref = provider.email ? `mailto:${encodeURIComponent(provider.email)}?subject=${subject}` : '';
   const telHref = provider.telephone ? `tel:${encodeURIComponent(provider.telephone)}` : '';
 
@@ -176,7 +180,7 @@ export function renderProviderDetail(container, provider) {
 
   const shareText = [
     provider.name,
-    `Category: ${provider.category || 'Service'}`,
+    `Categories: ${categorySummary}`,
     provider.telephone ? `Tel: ${provider.telephone}` : null,
     provider.email ? `Email: ${provider.email}` : null,
     isSensitive ? 'Location restricted — coordinate via approved intake/social worker.' : (provider.address ? `Address: ${provider.address}` : null)
@@ -186,7 +190,7 @@ export function renderProviderDetail(container, provider) {
 
   container.innerHTML = `
     <div class="card">
-      <div class="muted" style="font-size:0.8rem;font-weight:700;">${escapeHtml(provider.category || 'Service Provider')}</div>
+      <div class="provider-category-label">${escapeHtml(categorySummary)}</div>
       <h2 style="margin:4px 0 8px;">${escapeHtml(provider.name)}</h2>
       <p>${escapeHtml(provider.services || '')}</p>
       <hr style="border:0;border-top:1px solid var(--line);margin:12px 0;">

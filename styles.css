@@ -228,3 +228,21 @@ main {max-width:720px;margin:0 auto;padding:16px;}
 :root[data-theme="dark"] .category-item.is-expanded {
   box-shadow: none;
 }
+
+
+/* Directory Manager: multi-category assignment */
+.mgr-category-fieldset {
+  margin: 4px 0 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+.mgr-category-fieldset legend { padding: 0 5px; font-weight: 750; color: var(--ink); }
+.mgr-category-help { margin: 0 0 10px; font-size: .82rem; }
+.mgr-category-options { display: grid; grid-template-columns: 1fr; gap: 7px; }
+.mgr-category-option { display: flex; align-items: center; gap: 9px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: .86rem; cursor: pointer; }
+.mgr-category-option input { width: 17px; height: 17px; accent-color: var(--navy); flex: 0 0 auto; }
+.mgr-category-swatch { width: 9px; height: 25px; border-radius: 5px; background: var(--category-accent); flex: 0 0 9px; }
+.provider-category-label { color: var(--muted); font-size: .78rem; font-weight: 750; line-height: 1.45; }
+@media (min-width: 560px) { .mgr-category-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
