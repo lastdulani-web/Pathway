@@ -21,7 +21,8 @@ const state = {
   activeCategory: '',
   searchQuery: '',
   previousView: 'view-role',
-  managerUnlocked: false
+  managerUnlocked: false,
+  editingProviderId: null
 };
 
 const views = {
@@ -85,6 +86,30 @@ function refreshDiscovery() {
   });
 }
 
+function exportDirectoryJson() {
+  const blob = new Blob(
+    [
+      JSON.stringify(
+        {
+          version: state.version,
+          categories: state.categories,
+          providers: state.providers
+        },
+        null,
+        2
+      )
+    ],
+    { type: 'application/json' }
+  );
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'pathway-directory-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Directory exported');
+}
+
 function renderSettingsView() {
   const panel = document.getElementById('settings-panel');
   const mgrPanel = document.getElementById('manager-panel');
@@ -113,7 +138,7 @@ function renderSettingsView() {
     </div>
     <div class="card">
       <h3>About Pathway</h3>
-      <p class="muted">Version ${escapeHtml(state.version)} • Community referral navigator developed by Last Dulani.</p>
+      <p class="muted">Version ${escapeHtml(state.version)} • Offline-first community resource &amp; referral navigator.</p>
     </div>
   `;
 
@@ -142,34 +167,219 @@ function renderSettingsView() {
     promptManagerAccess();
   });
 
-  if (mgrPanel) {
-    mgrPanel.hidden = !state.managerUnlocked;
-    if (state.managerUnlocked) {
-      mgrPanel.innerHTML = `
-        <div class="card">
-          <h3>Directory Manager Mode</h3>
-          <p class="muted">Active providers loaded: ${state.providers.length} across ${state.categories.length} categories.</p>
-          <button id="export-json-btn" type="button" class="btn btn-success">
-            Export Directory Backup (JSON)
-            <span>Download a local copy of categories &amp; providers</span>
-          </button>
+  if (!mgrPanel) return;
+  mgrPanel.hidden = !state.managerUnlocked;
+  if (!state.managerUnlocked) return;
+
+  const editingProvider = state.editingProviderId
+    ? state.providers.find((p) => p.id === state.editingProviderId) || null
+    : null;
+
+  const categoryOptions = state.categories
+    .map((c) => {
+      const selected = (editingProvider?.category || state.categories[0]?.name || '') === c.name ? 'selected' : '';
+      return `<option value="${escapeHtml(c.name)}" ${selected}>${escapeHtml(c.name)}</option>`;
+    })
+    .join('');
+
+  const providerRows = state.providers
+    .map((p) => {
+      const isArchived = (p.status || 'ACTIVE').toUpperCase() !== 'ACTIVE';
+      return `
+        <div style="border-top:1px solid var(--line);padding:10px 0;">
+          <div><strong>${escapeHtml(p.name)}</strong> ${isArchived ? '<span class="muted">(ARCHIVED)</span>' : ''}</div>
+          <div class="muted" style="font-size:0.85rem;">${escapeHtml(p.category)}${p.sensitiveService ? ' • Sensitive Service' : ''}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-secondary mgr-edit-btn" data-id="${escapeHtml(p.id)}">Edit</button>
+            <button type="button" class="btn btn-secondary mgr-toggle-status-btn" data-id="${escapeHtml(p.id)}">
+              ${isArchived ? 'Restore Active' : 'Archive'}
+            </button>
+          </div>
         </div>
       `;
-      document.getElementById('export-json-btn')?.addEventListener('click', () => {
-        const blob = new Blob(
-          [JSON.stringify({ version: state.version, categories: state.categories, providers: state.providers }, null, 2)],
-          { type: 'application/json' }
-        );
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'pathway-directory-backup.json';
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Directory exported');
-      });
+    })
+    .join('');
+
+  mgrPanel.innerHTML = `
+    <div class="card">
+      <h3>Directory Manager Mode</h3>
+      <p class="muted">Active &amp; stored providers: ${state.providers.length} across ${state.categories.length} categories.</p>
+
+      <form id="mgr-provider-form" style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">
+        <strong>${editingProvider ? 'Edit Service Provider' : 'Add New Service Provider'}</strong>
+
+        <label class="muted" style="font-size:0.85rem;">Organisation / Office Name *
+          <input id="mgr-name" type="text" required value="${escapeHtml(editingProvider?.name || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Category *
+          <select id="mgr-category" style="width:100%;padding:8px;margin-top:4px;">
+            ${categoryOptions}
+          </select>
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Services Offered *
+          <input id="mgr-services" type="text" required value="${escapeHtml(editingProvider?.services || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Contact Role / Desk
+          <input id="mgr-contact" type="text" value="${escapeHtml(editingProvider?.contactPerson || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Telephone
+          <input id="mgr-tel" type="text" value="${escapeHtml(editingProvider?.telephone || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Email
+          <input id="mgr-email" type="email" value="${escapeHtml(editingProvider?.email || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Operating Hours
+          <input id="mgr-hours" type="text" value="${escapeHtml(editingProvider?.operatingHours || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Coverage Area
+          <input id="mgr-coverage" type="text" value="${escapeHtml(editingProvider?.coverageArea || 'Eldorado Park / Johannesburg')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Office Address (suppressed automatically if Sensitive Service is checked)
+          <input id="mgr-address" type="text" value="${escapeHtml(editingProvider?.address || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Tags (comma-separated)
+          <input id="mgr-tags" type="text" value="${escapeHtml((editingProvider?.tags || []).join(', '))}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label class="muted" style="font-size:0.85rem;">Referral Requirements
+          <input id="mgr-referral" type="text" value="${escapeHtml(editingProvider?.referralRequirements || '')}" style="width:100%;padding:8px;margin-top:4px;">
+        </label>
+
+        <label style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+          <input id="mgr-sensitive" type="checkbox" ${editingProvider?.sensitiveService ? 'checked' : ''}>
+          <span>Mark as Sensitive Service (suppresses physical address)</span>
+        </label>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <button type="submit" class="btn btn-primary">${editingProvider ? 'Save Provider Changes' : 'Add Provider'}</button>
+          ${editingProvider ? '<button id="mgr-cancel-edit" type="button" class="btn btn-secondary">Cancel Edit</button>' : ''}
+        </div>
+      </form>
+
+      <button id="export-json-btn" type="button" class="btn btn-success">
+        Export Directory Backup (JSON)
+        <span>Download a local copy of categories &amp; providers</span>
+      </button>
+
+      <label class="btn btn-secondary" style="display:block;cursor:pointer;margin-top:8px;">
+        Import Directory JSON
+        <span>Replace or load providers from a JSON backup file</span>
+        <input id="import-json-input" type="file" accept="application/json" hidden>
+      </label>
+
+      <div style="margin-top:14px;">
+        <strong>Existing Providers (${state.providers.length})</strong>
+        ${providerRows}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('mgr-provider-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('mgr-name').value.trim();
+    const category = document.getElementById('mgr-category').value;
+    const services = document.getElementById('mgr-services').value.trim();
+    if (!name || !services) return;
+
+    const tags = document
+      .getElementById('mgr-tags')
+      .value.split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const payload = {
+      id: editingProvider ? editingProvider.id : `prov-${Date.now()}`,
+      name,
+      category,
+      tags,
+      services,
+      contactPerson: document.getElementById('mgr-contact').value.trim() || null,
+      telephone: document.getElementById('mgr-tel').value.trim() || null,
+      cellphone: editingProvider?.cellphone || null,
+      email: document.getElementById('mgr-email').value.trim() || null,
+      address: document.getElementById('mgr-address').value.trim() || null,
+      coverageArea: document.getElementById('mgr-coverage').value.trim() || null,
+      operatingHours: document.getElementById('mgr-hours').value.trim() || null,
+      referralRequirements: document.getElementById('mgr-referral').value.trim() || null,
+      notes: editingProvider?.notes || null,
+      sensitiveService: document.getElementById('mgr-sensitive').checked,
+      status: editingProvider?.status || 'ACTIVE'
+    };
+
+    if (editingProvider) {
+      state.providers = state.providers.map((item) => (item.id === editingProvider.id ? payload : item));
+      state.editingProviderId = null;
+      showToast('Provider updated');
+    } else {
+      state.providers.push(payload);
+      showToast('Provider added');
     }
-  }
+
+    writeLocalState(state);
+    refreshDiscovery();
+    renderSettingsView();
+  });
+
+  document.getElementById('mgr-cancel-edit')?.addEventListener('click', () => {
+    state.editingProviderId = null;
+    renderSettingsView();
+  });
+
+  mgrPanel.querySelectorAll('.mgr-edit-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.editingProviderId = btn.dataset.id;
+      renderSettingsView();
+    });
+  });
+
+  mgrPanel.querySelectorAll('.mgr-toggle-status-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.id;
+      state.providers = state.providers.map((item) => {
+        if (item.id !== targetId) return item;
+        const nextStatus = (item.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE';
+        return { ...item, status: nextStatus };
+      });
+      writeLocalState(state);
+      refreshDiscovery();
+      renderSettingsView();
+      showToast('Provider status updated');
+    });
+  });
+
+  document.getElementById('export-json-btn')?.addEventListener('click', exportDirectoryJson);
+
+  document.getElementById('import-json-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed.providers)) {
+        showToast('Invalid JSON: missing providers array');
+        return;
+      }
+      if (Array.isArray(parsed.categories) && parsed.categories.length) {
+        state.categories = parsed.categories;
+      }
+      state.providers = parsed.providers;
+      state.editingProviderId = null;
+      writeLocalState(state);
+      refreshDiscovery();
+      renderSettingsView();
+      showToast('Directory imported');
+    } catch {
+      showToast('Could not read JSON file');
+    }
+  });
 }
 
 function promptManagerAccess() {
