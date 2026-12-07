@@ -381,3 +381,10 @@ main {max-width:720px;margin:0 auto;padding:16px;}
 .pass-error { color:var(--danger); min-height:1.2em; }
 .pass-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .pass-actions .btn { margin-top:0; text-align:center; align-items:center; }
+
+/* Floating close button: Settings and category windows */
+.view-close { position:sticky; top:calc(76px + env(safe-area-inset-top,0px)); z-index:9; display:flex; justify-content:flex-end; height:42px; margin:-4px -4px 10px 0; pointer-events:none; }
+.close-fab { pointer-events:auto; width:42px; height:42px; border:0; border-radius:50%; background:var(--navy); color:#FFF; display:grid; place-items:center; cursor:pointer; box-shadow:0 3px 10px rgba(15,23,42,.3); }
+.close-fab svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
+.close-fab:focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+:root[data-theme="dark"] .close-fab { background:#274B73; box-shadow:0 3px 10px rgba(0,0,0,.5); }

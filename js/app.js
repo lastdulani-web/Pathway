@@ -80,7 +80,7 @@ function setView(targetKey) {
   Object.entries(views).forEach(([key, el]) => {
     el.hidden = key !== targetKey;
   });
-  backBtn.hidden = targetKey === 'role';
+  backBtn.hidden = targetKey !== 'provider';
   if (targetKey === 'role') { state.managerUnlocked = false; state.editingProviderId = null; }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -714,7 +714,8 @@ async function init() {
     promptManagerAccess();
   });
 
-  backBtn?.addEventListener('click', () => setView('role'));
+  backBtn?.addEventListener('click', () => setView('discovery'));
+  document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => setView('role')));
 
   const themeToggleBtn = document.getElementById('theme-toggle-btn');
   updateThemeControl();
