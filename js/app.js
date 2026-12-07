@@ -54,7 +54,8 @@ const state = {
   searchQuery: '',
   previousView: 'role',
   managerUnlocked: false,
-  editingProviderId: null
+  editingProviderId: null,
+  openFolds: []
 };
 
 const views = {
@@ -171,6 +172,9 @@ function renderSettingsView() {
   const isLarge = state.prefs.fontScale > 1;
   const isHighContrast = state.prefs.contrast === 'high';
 
+  const openAttr = (id) => (state.openFolds.includes(id) ? 'open' : '');
+  if (mgrPanel && mgrPanel.parentElement !== views.settings) views.settings.appendChild(mgrPanel);
+
   panel.innerHTML = `
     <div class="settings-intro">
       <span class="settings-kicker">YOUR EXPERIENCE</span>
@@ -178,71 +182,13 @@ function renderSettingsView() {
       <p>Make PATHWAY more comfortable and accessible to use.</p>
     </div>
 
-    <section class="settings-card" aria-labelledby="readability-heading">
-      <div class="settings-section-heading">
-        <span class="settings-symbol" aria-hidden="true">Aa</span>
-        <div><h3 id="readability-heading">Readability</h3><p>Adjust how information appears on screen</p></div>
-      </div>
-
-      <div class="settings-control-block">
-        <div class="settings-control-title"><strong>Text size</strong><span class="settings-current-value">${isLarge ? '115%' : '100%'}</span></div>
-        <div class="settings-segmented" role="group" aria-label="Text size">
-          <button type="button" class="settings-segment ${!isLarge ? 'is-active' : ''}" data-font-scale="1" aria-pressed="${!isLarge}"><span class="segment-sample standard-sample">Aa</span><span>Standard</span></button>
-          <button type="button" class="settings-segment ${isLarge ? 'is-active' : ''}" data-font-scale="1.15" aria-pressed="${isLarge}"><span class="segment-sample large-sample">Aa</span><span>Large</span></button>
-        </div>
-        <p class="settings-hint">Choose the size that feels most comfortable to read.</p>
-      </div>
-
-      <div class="settings-divider"></div>
-
-      <div class="settings-control-block">
-        <div class="settings-control-title"><strong>Contrast</strong><span class="settings-current-value">${isHighContrast ? 'High contrast' : 'Standard'}</span></div>
-        <button id="toggle-contrast-btn" type="button" class="contrast-option ${isHighContrast ? 'is-enabled' : ''}" aria-pressed="${isHighContrast}">
-          <span class="contrast-preview" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="contrast-copy"><strong>${isHighContrast ? 'High contrast is on' : 'Standard contrast'}</strong><small>${isHighContrast ? 'Stronger outlines and clearer boundaries' : 'A softer, balanced visual appearance'}</small></span>
-          <span class="settings-switch" aria-hidden="true"><i></i></span>
-        </button>
-      </div>
-    </section>
-
-    <section class="settings-card manager-access-card">
-      <div class="settings-section-heading">
-        <span class="settings-symbol manager-symbol" aria-hidden="true">⌘</span>
-        <div><h3>Directory management</h3><p>Maintain the community service directory</p></div>
-      </div>
-      <button id="unlock-manager-btn" type="button" class="manager-access-button">
-        <span><strong>${state.managerUnlocked ? 'Directory Manager unlocked' : 'Open Directory Manager'}</strong><small>${state.managerUnlocked ? 'Add, edit, archive and back up providers' : 'Restricted access for authorised directory managers'}</small></span>
-        <span class="access-arrow" aria-hidden="true">→</span>
-      </button>
-    </section>
-
-    <section class="settings-card about-card" aria-labelledby="about-heading">
-      <div class="settings-section-heading">
-        <span class="settings-symbol about-symbol" aria-hidden="true">i</span>
-        <div><h3 id="about-heading">About PATHWAY</h3><p>Purpose, principles and product information</p></div>
-      </div>
-      <p class="about-purpose">PATHWAY is an offline-first Community Resource &amp; Referral Navigator designed to help frontline social service practitioners find relevant services and referral contacts more easily.</p>
-      <div class="about-principles">
-        <div><span class="principle-mark">01</span><span><strong>Connect people to services</strong><small>Make community resources easier to discover and navigate.</small></span></div>
-        <div><span class="principle-mark">02</span><span><strong>Work offline</strong><small>Keep essential directory information available on the device.</small></span></div>
-        <div><span class="principle-mark">03</span><span><strong>Protect confidentiality</strong><small>PATHWAY is not a client-record system. Never enter client or beneficiary data.</small></span></div>
-      </div>
-      <div class="about-meta-grid">
-        <div><span>VERSION</span><strong>${escapeHtml(state.version)}</strong></div>
-        <div><span>DESIGNED BY</span><strong>Last Dulani</strong></div>
-      </div>
-      <div class="version-history">
-        <h4>Version history</h4>
-        <div class="version-entry"><span class="version-dot"></span><div><strong>Version ${escapeHtml(state.version)} <em>Current</em></strong><small>Offline-first service directory, category-based discovery, provider referrals, directory management and accessibility preferences.</small></div></div>
-        <p class="settings-hint">Earlier release notes are not available in this build. Future updates will be recorded here.</p>
-      </div>
-    </section>
-
-    <section class="settings-card guide-card" aria-labelledby="guide-heading">
-      <div class="settings-section-heading">
+    <details class="settings-card guide-card settings-fold" data-fold="guide" ${openAttr('guide')}>
+      <summary class="settings-section-heading">
         <span class="settings-symbol guide-symbol" aria-hidden="true">?</span>
         <div><h3 id="guide-heading">How to use PATHWAY</h3><p>A quick guide to getting started</p></div>
-      </div>
+        <span class="fold-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="fold-body">
       <div class="guide-role">
         <span class="guide-role-number">01</span>
         <div><h4>For Social Service Practitioners</h4>
@@ -265,10 +211,100 @@ function renderSettingsView() {
           </ol>
         </div>
       </div>
-      <div class="guide-warning"><strong>Confidentiality reminder</strong><span>NEVER ENTER YOUR CLIENT'S DATA. Do not store names, identity numbers, case notes, contact details or any other identifiable beneficiary information in PATHWAY.</span></div>
-      <p class="guide-offline-note">PATHWAY stores directory information locally on this device. Keep the device secure and verify provider details before making a referral.</p>
-    </section>
+      </div>
+    </details>
+    <details class="settings-card settings-fold" data-fold="readability" ${openAttr('readability')}>
+      <summary class="settings-section-heading">
+        <span class="settings-symbol" aria-hidden="true">Aa</span>
+        <div><h3 id="readability-heading">Readability</h3><p>Adjust how information appears on screen</p></div>
+        <span class="fold-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="fold-body">
+
+      <div class="settings-control-block">
+        <div class="settings-control-title"><strong>Text size</strong><span class="settings-current-value">${isLarge ? '115%' : '100%'}</span></div>
+        <div class="settings-segmented" role="group" aria-label="Text size">
+          <button type="button" class="settings-segment ${!isLarge ? 'is-active' : ''}" data-font-scale="1" aria-pressed="${!isLarge}"><span class="segment-sample standard-sample">Aa</span><span>Standard</span></button>
+          <button type="button" class="settings-segment ${isLarge ? 'is-active' : ''}" data-font-scale="1.15" aria-pressed="${isLarge}"><span class="segment-sample large-sample">Aa</span><span>Large</span></button>
+        </div>
+        <p class="settings-hint">Choose the size that feels most comfortable to read.</p>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-control-block">
+        <div class="settings-control-title"><strong>Contrast</strong><span class="settings-current-value">${isHighContrast ? 'High contrast' : 'Standard'}</span></div>
+        <button id="toggle-contrast-btn" type="button" class="contrast-option ${isHighContrast ? 'is-enabled' : ''}" aria-pressed="${isHighContrast}">
+          <span class="contrast-preview" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="contrast-copy"><strong>${isHighContrast ? 'High contrast is on' : 'Standard contrast'}</strong><small>${isHighContrast ? 'Stronger outlines and clearer boundaries' : 'A softer, balanced visual appearance'}</small></span>
+          <span class="settings-switch" aria-hidden="true"><i></i></span>
+        </button>
+      </div>
+      </div>
+    </details>
+    <details class="settings-card settings-fold" data-fold="confidentiality" ${openAttr('confidentiality')}>
+      <summary class="settings-section-heading">
+        <span class="settings-symbol" aria-hidden="true">§</span>
+        <div><h3>Confidentiality Clause</h3><p>How PATHWAY protects people and information</p></div>
+        <span class="fold-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="fold-body">
+        <div class="guide-warning"><strong>NEVER ENTER YOUR CLIENT'S DATA</strong><span>Do not store names, identity numbers, case notes, contact details or any other identifiable beneficiary information in PATHWAY.</span></div>
+        <p class="about-purpose">PATHWAY is a directory of service providers. It is not a client-record system and has nowhere to capture information about the people you serve.</p>
+        <div class="conf-item"><h4>How information is stored</h4><p>Directory information is stored only inside this app, on this device. PATHWAY has no accounts and does not send directory information anywhere.</p></div>
+        <div class="conf-item"><h4>Sensitive services</h4><p>For providers marked Sensitive, only the organisation name and category are kept. Addresses, phone numbers, emails and notes are never stored, and backups follow the same rule.</p></div>
+        <div class="conf-item"><h4>Backups</h4><p>A directory backup contains the provider directory. Store it securely and share it only with authorised directory managers.</p></div>
+        <div class="conf-item"><h4>Your device</h4><p>Anyone who can open this device can open the app. Keep your device locked, and verify provider details before making a referral.</p></div>
+      </div>
+    </details>
+    <details class="settings-card manager-access-card settings-fold" data-fold="directory" ${openAttr('directory')}>
+      <summary class="settings-section-heading">
+        <span class="settings-symbol manager-symbol" aria-hidden="true">⌘</span>
+        <div><h3>Directory Management</h3><p>Maintain the community service directory</p></div>
+        <span class="fold-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="fold-body">
+      <button id="unlock-manager-btn" type="button" class="manager-access-button">
+        <span><strong>${state.managerUnlocked ? 'Directory Manager unlocked' : 'Open Directory Manager'}</strong><small>${state.managerUnlocked ? 'Add, edit, archive and back up providers' : 'Restricted access for authorised directory managers'}</small></span>
+        <span class="access-arrow" aria-hidden="true">→</span>
+      </button>
+        <div id="manager-slot"></div>
+      </div>
+    </details>
+    <details class="settings-card about-card settings-fold" data-fold="about" ${openAttr('about')}>
+      <summary class="settings-section-heading">
+        <span class="settings-symbol about-symbol" aria-hidden="true">i</span>
+        <div><h3 id="about-heading">About PATHWAY</h3><p>Purpose, principles and product information</p></div>
+        <span class="fold-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="fold-body">
+      <p class="about-purpose">PATHWAY is an offline-first Community Resource &amp; Referral Navigator designed to help frontline social service practitioners find relevant services and referral contacts more easily.</p>
+      <div class="about-principles">
+        <div><span class="principle-mark">01</span><span><strong>Connect people to services</strong><small>Make community resources easier to discover and navigate.</small></span></div>
+        <div><span class="principle-mark">02</span><span><strong>Work offline</strong><small>Keep essential directory information available on the device.</small></span></div>
+        <div><span class="principle-mark">03</span><span><strong>Protect confidentiality</strong><small>PATHWAY is not a client-record system. Never enter client or beneficiary data.</small></span></div>
+      </div>
+      <div class="about-meta-grid">
+        <div><span>VERSION</span><strong>${escapeHtml(state.version)}</strong></div>
+        <div><span>DESIGNED BY</span><strong>Last Dulani</strong></div>
+      </div>
+      <div class="version-history">
+        <h4>Version history</h4>
+        <div class="version-entry"><span class="version-dot"></span><div><strong>Version ${escapeHtml(state.version)} <em>Current</em></strong><small>Offline-first service directory, category-based discovery, provider referrals, directory management and accessibility preferences.</small></div></div>
+        <p class="settings-hint">Earlier release notes are not available in this build. Future updates will be recorded here.</p>
+      </div>
+      </div>
+    </details>
   `;
+
+  if (mgrPanel) panel.querySelector('#manager-slot')?.appendChild(mgrPanel);
+  panel.querySelectorAll('details.settings-fold').forEach((d) => {
+    d.addEventListener('toggle', () => {
+      const folds = new Set(state.openFolds);
+      if (d.open) folds.add(d.dataset.fold); else folds.delete(d.dataset.fold);
+      state.openFolds = [...folds];
+    });
+  });
 
   panel.querySelectorAll('[data-font-scale]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -543,6 +579,7 @@ function renderSettingsView() {
 
 function promptManagerAccess() {
   if (state.managerUnlocked) {
+    if (!state.openFolds.includes('directory')) state.openFolds.push('directory');
     renderSettingsView();
     setView('settings');
     return;
@@ -551,6 +588,7 @@ function promptManagerAccess() {
   if (entered === null) return;
   if (entered === getStoredManagerPasscode()) {
     state.managerUnlocked = true;
+    if (!state.openFolds.includes('directory')) state.openFolds.push('directory');
     showToast('Manager Mode unlocked');
     renderSettingsView();
     setView('settings');
@@ -611,6 +649,10 @@ async function init() {
     applyPreferences(state.prefs);
     writeLocalState(state);
     updateThemeControl();
+  });
+
+  document.getElementById('sync-btn')?.addEventListener('click', () => {
+    showToast('Sync is coming in a future update');
   });
 
   settingsBtn?.addEventListener('click', () => {

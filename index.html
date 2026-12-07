@@ -31,15 +31,17 @@
 
   <!-- Top Header -->
   <header id="app-header">
-    <button id="back-btn" class="icon-btn" type="button" aria-label="Go back" hidden>←</button>
-    <span class="brand-mark">
-      <img src="logo-mark.png" alt="Pathway">
-    </span>
-    <div class="header-titles">
+    <div class="header-left">
+      <button id="back-btn" class="icon-btn" type="button" aria-label="Go back" hidden>←</button>
+    </div>
+    <div class="header-center">
       <h1>PATHWAY</h1>
-      <small id="header-subtitle">EPFCC Referral Navigator</small>
+      <span class="brand-mark"><img src="logo-mark.png" alt=""></span>
     </div>
     <div class="header-actions" aria-label="Display and app settings">
+      <button id="sync-btn" class="icon-btn sync-btn" type="button" aria-label="Sync (coming soon)" title="Sync (coming soon)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 10h-1.3A7 7 0 1 0 4 15.5 4.5 4.5 0 0 0 6.5 20H18a5 5 0 0 0 0-10z"></path></svg>
+      </button>
       <button id="theme-toggle-btn" class="icon-btn theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
         <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="4"></circle>
@@ -49,7 +51,9 @@
           <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z"></path>
         </svg>
       </button>
-      <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings">⚙</button>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+      </button>
     </div>
   </header>
 
@@ -75,8 +79,8 @@
         <input id="search-input" type="search" placeholder="What service are you looking for? (e.g. child, shelter, legal)" autocomplete="off">
         <button id="clear-search-btn" type="button" aria-label="Clear search" hidden>×</button>
       </div>
-      <div id="category-grid" class="category-grid"></div>
       <div id="results-section"></div>
+      <div id="category-grid" class="category-grid"></div>
     </section>
 
     <section id="view-provider" class="view" hidden>
