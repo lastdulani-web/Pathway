@@ -43,7 +43,7 @@ body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,"Sego
 @keyframes splashFade {from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
 
 /* Header */
-header {position:sticky;top:0;z-index:10;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;background:var(--navy);color:#FFF;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;}
+header {position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;background:var(--navy);color:#FFF;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;}
 .brand-mark {width:38px;height:38px;border-radius:8px;background:#FFF;display:grid;place-items:center;overflow:hidden;flex:none;}
 .brand-mark img {width:28px;height:28px;object-fit:contain;}
 .header-titles {flex:1;min-width:0;}
@@ -349,10 +349,8 @@ main {max-width:720px;margin:0 auto;padding:16px;}
 
 
 /* Header: centred PATHWAY wordmark, borderless icons */
-.header-left { justify-self:start; }
-.header-center { display:flex; align-items:center; justify-content:center; gap:10px; }
-.header-center h1 { margin:0; font-size:1.3rem; font-weight:800; letter-spacing:.1em; line-height:1.2; }
-.header-actions { justify-self:end; gap:0; }
+.header-titles h1 { font-size:1.3rem; font-weight:800; letter-spacing:.1em; }
+.header-actions { gap:0; }
 .icon-btn svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .sync-btn { opacity:.7; }
 
