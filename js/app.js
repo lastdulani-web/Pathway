@@ -1,7 +1,12 @@
 import {
   loadInitialDirectory,
   writeLocalState,
-  getStoredManagerPasscode,
+  hasManagerPasscode,
+  setManagerPasscode,
+  verifyManagerPasscode,
+  getLockoutSeconds,
+  recordFailure,
+  clearFailures,
   sanitizeProvider
 } from './storage.js';
 import {
@@ -76,6 +81,7 @@ function setView(targetKey) {
     el.hidden = key !== targetKey;
   });
   backBtn.hidden = targetKey === 'role';
+  if (targetKey === 'role') { state.managerUnlocked = false; state.editingProviderId = null; }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -369,6 +375,8 @@ function renderSettingsView() {
     <div class="card">
       <h3>Directory Manager Mode</h3>
       <p class="muted">Active &amp; stored providers: ${state.providers.length} across ${state.categories.length} categories.</p>
+      <button id="change-pass-btn" type="button" class="btn btn-secondary">Change Manager Passcode</button>
+      <button id="lock-mgr-btn" type="button" class="btn btn-secondary">Lock Directory Manager</button>
 
       <form id="mgr-provider-form" style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">
         <strong>${editingProvider ? 'Edit Service Provider' : 'Add New Service Provider'}</strong>
@@ -549,6 +557,23 @@ function renderSettingsView() {
     });
   });
 
+  document.getElementById('lock-mgr-btn')?.addEventListener('click', () => {
+    state.managerUnlocked = false;
+    state.editingProviderId = null;
+    renderSettingsView();
+    showToast('Directory Manager locked');
+  });
+
+  document.getElementById('change-pass-btn')?.addEventListener('click', async () => {
+    const current = await askPasscode('Current passcode');
+    if (current === null) return;
+    if (!(await verifyManagerPasscode(current))) { recordFailure(); showToast('Incorrect passcode'); return; }
+    const next = await askPasscode('New manager passcode', { confirmField: true, note: 'Choose at least 8 characters.' });
+    if (next === null) return;
+    await setManagerPasscode(next);
+    showToast('Passcode changed');
+  });
+
   document.getElementById('export-json-btn')?.addEventListener('click', exportDirectoryJson);
 
   document.getElementById('import-json-input')?.addEventListener('change', async (e) => {
@@ -577,23 +602,81 @@ function renderSettingsView() {
   });
 }
 
-function promptManagerAccess() {
+function askPasscode(title, { confirmField = false, note = '' } = {}) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'pass-dialog';
+    dlg.innerHTML = `
+      <form class="pass-form" novalidate>
+        <h3>${escapeHtml(title)}</h3>
+        ${note ? `<p class="muted">${escapeHtml(note)}</p>` : ''}
+        <input type="password" name="p1" autocomplete="off" placeholder="Passcode" aria-label="Passcode">
+        ${confirmField ? '<input type="password" name="p2" autocomplete="off" placeholder="Confirm passcode" aria-label="Confirm passcode">' : ''}
+        <p class="pass-error" role="alert"></p>
+        <div class="pass-actions">
+          <button type="button" class="btn btn-secondary" data-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary">Continue</button>
+        </div>
+      </form>`;
+    document.body.appendChild(dlg);
+    const form = dlg.querySelector('form');
+    const err = dlg.querySelector('.pass-error');
+    const done = (value) => { dlg.close(); dlg.remove(); resolve(value); };
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const p1 = form.p1.value;
+      if (!p1) { err.textContent = 'Enter a passcode.'; return; }
+      if (confirmField) {
+        if (p1.length < 8) { err.textContent = 'Use at least 8 characters.'; return; }
+        if (p1 !== form.p2.value) { err.textContent = 'Passcodes do not match.'; return; }
+      }
+      done(p1);
+    });
+    dlg.querySelector('[data-cancel]').addEventListener('click', () => done(null));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+    dlg.showModal();
+    form.p1.focus();
+  });
+}
+
+function unlockManager() {
+  state.managerUnlocked = true;
+  if (!state.openFolds.includes('directory')) state.openFolds.push('directory');
+  showToast('Manager Mode unlocked');
+  renderSettingsView();
+  setView('settings');
+}
+
+async function promptManagerAccess() {
   if (state.managerUnlocked) {
     if (!state.openFolds.includes('directory')) state.openFolds.push('directory');
     renderSettingsView();
     setView('settings');
     return;
   }
-  const entered = window.prompt('Enter Manager password:');
+  const wait = getLockoutSeconds();
+  if (wait > 0) {
+    showToast(`Too many attempts. Try again in ${Math.ceil(wait / 60)} min`);
+    return;
+  }
+  if (!hasManagerPasscode()) {
+    const created = await askPasscode('Create manager passcode', {
+      confirmField: true,
+      note: 'Choose at least 8 characters. You will need it every time you open Directory Manager.'
+    });
+    if (created === null) return;
+    await setManagerPasscode(created);
+    unlockManager();
+    return;
+  }
+  const entered = await askPasscode('Directory Manager');
   if (entered === null) return;
-  if (entered === getStoredManagerPasscode()) {
-    state.managerUnlocked = true;
-    if (!state.openFolds.includes('directory')) state.openFolds.push('directory');
-    showToast('Manager Mode unlocked');
-    renderSettingsView();
-    setView('settings');
+  if (await verifyManagerPasscode(entered)) {
+    clearFailures();
+    unlockManager();
   } else {
-    showToast('Incorrect password');
+    recordFailure();
+    showToast('Incorrect passcode');
   }
 }
 
@@ -631,16 +714,7 @@ async function init() {
     promptManagerAccess();
   });
 
-  backBtn?.addEventListener('click', () => {
-    const currentView = Object.entries(views).find(([, el]) => !el.hidden)?.[0];
-    if (currentView === 'provider') {
-      setView('discovery');
-    } else if (currentView === 'settings') {
-      setView(state.previousView === 'settings' ? 'role' : state.previousView);
-    } else {
-      setView('role');
-    }
-  });
+  backBtn?.addEventListener('click', () => setView('role'));
 
   const themeToggleBtn = document.getElementById('theme-toggle-btn');
   updateThemeControl();

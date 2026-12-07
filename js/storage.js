@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'pathway_v2_1_state_v1';
 const BACKUP_KEY = 'pathway_v2_1_state_prev_v1';
-const MANAGER_PASS_KEY = 'pathway_v2_1_mgr_hash_v1';
+const LEGACY_PASS_KEY = 'pathway_v2_1_mgr_hash_v1'; // old default-password slot, now removed
 
 const DEFAULT_PREFS = {
   theme: 'light',
@@ -68,6 +68,7 @@ function mergeDirectory(saved, bundled) {
 }
 
 export async function loadInitialDirectory() {
+  try { localStorage.removeItem(LEGACY_PASS_KEY); } catch { /* ignore */ }
   const saved = readLocalState();
   const hasSaved = saved && Array.isArray(saved.categories) && Array.isArray(saved.providers);
   const bundled = await fetchBundledDirectory();
@@ -106,10 +107,53 @@ export function writeLocalState(state) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-export function getStoredManagerPasscode() {
-  return localStorage.getItem(MANAGER_PASS_KEY) || 'pathway2026';
+const CRED_KEY = 'pathway_mgr_cred_v2';
+const FAIL_KEY = 'pathway_mgr_fail_v1';
+const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const fromB64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+
+async function derive(pass, salt, iterations) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return toB64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 256));
 }
 
-export function setStoredManagerPasscode(newPass) {
-  localStorage.setItem(MANAGER_PASS_KEY, newPass);
+export function hasManagerPasscode() {
+  return Boolean(localStorage.getItem(CRED_KEY));
+}
+
+export async function setManagerPasscode(pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iter = 150000;
+  localStorage.setItem(CRED_KEY, JSON.stringify({ salt: toB64(salt), iter, hash: await derive(pass, salt, iter) }));
+}
+
+export async function verifyManagerPasscode(pass) {
+  try {
+    const c = JSON.parse(localStorage.getItem(CRED_KEY));
+    return (await derive(pass, fromB64(c.salt), c.iter)) === c.hash;
+  } catch {
+    return false;
+  }
+}
+
+export function getLockoutSeconds() {
+  try {
+    const f = JSON.parse(localStorage.getItem(FAIL_KEY));
+    return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function recordFailure() {
+  let f = null;
+  try { f = JSON.parse(localStorage.getItem(FAIL_KEY)); } catch { /* ignore */ }
+  f = f || { count: 0, until: 0 };
+  f.count += 1;
+  if (f.count >= 5) { f.until = Date.now() + 5 * 60 * 1000; f.count = 0; }
+  localStorage.setItem(FAIL_KEY, JSON.stringify(f));
+}
+
+export function clearFailures() {
+  localStorage.removeItem(FAIL_KEY);
 }

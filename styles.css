@@ -370,3 +370,14 @@ main {max-width:720px;margin:0 auto;padding:16px;}
 .conf-item { padding:12px 0; border-top:1px solid var(--line); }
 .conf-item h4 { margin:0 0 5px; font-size:.86rem; }
 .conf-item p { margin:0; color:var(--muted); font-size:.78rem; line-height:1.6; }
+
+/* Manager passcode dialog */
+.pass-dialog { border:1px solid var(--line); border-radius:14px; padding:0; background:var(--card); color:var(--ink); width:min(92vw,380px); }
+.pass-dialog::backdrop { background:rgba(15,23,42,.55); }
+.pass-form { padding:18px; display:flex; flex-direction:column; gap:10px; }
+.pass-form h3 { margin:0; }
+.pass-form p { margin:0; font-size:.85rem; }
+.pass-form input { width:100%; padding:12px; border:1.5px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; }
+.pass-error { color:var(--danger); min-height:1.2em; }
+.pass-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.pass-actions .btn { margin-top:0; text-align:center; align-items:center; }
