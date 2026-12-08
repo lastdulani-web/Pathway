@@ -56,19 +56,19 @@
   </header>
 
   <main id="app" tabindex="-1">
-    <section id="view-role" class="view" aria-labelledby="role-heading">
-      <div class="card welcome-card">
-        <h2 id="role-heading">Hi, welcome to EPFCC Pathway</h2>
-        <p class="muted">A place to search for service providers. To continue, please select your role. NEVER ENTER YOUR CLIENT'S DATA</p>
-        <button id="role-practitioner-btn" class="btn btn-primary" type="button">
-          Social Service Practitioner
-          <span>Search service providers &amp; referral resources</span>
-        </button>
-        <button id="role-manager-btn" class="btn btn-secondary" type="button">
-          Directory Manager
-          <span>Service directory maintenance</span>
-        </button>
+    <section id="view-role" class="view landing" aria-labelledby="role-heading">
+      <div class="landing-hero">
+        <span class="landing-logo"><img src="logo-mark.png" alt=""></span>
+        <h2 id="role-heading">Hi, welcome to Pathway</h2>
+        <p class="landing-sub">An EPFCC app to help you discover and explore service providers. Press start to begin.</p>
       </div>
+      <div class="start-wrap">
+        <button id="role-practitioner-btn" class="start-btn" type="button" aria-label="Start"><span>Start</span></button>
+      </div>
+      <aside class="data-callout" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+        <div><strong>NEVER ENTER YOUR CLIENT'S DATA</strong><span>Pathway is a directory of service providers, not a client record system. Do not type names, ID numbers, case notes or any other identifiable details anywhere in this app.</span></div>
+      </aside>
     </section>
 
     <section id="view-discovery" class="view" hidden>

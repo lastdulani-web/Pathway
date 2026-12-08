@@ -206,17 +206,6 @@ function renderSettingsView() {
           </ol>
         </div>
       </div>
-      <div class="guide-role">
-        <span class="guide-role-number">02</span>
-        <div><h4>For Directory Managers</h4>
-          <ol>
-            <li>Select <strong>Directory Manager</strong> and enter the manager password.</li>
-            <li>Add a provider or edit an existing listing. Select every category that genuinely applies.</li>
-            <li>Keep contact information accurate and archive listings that are no longer active.</li>
-            <li>Export a directory backup regularly and store it securely.</li>
-          </ol>
-        </div>
-      </div>
       </div>
     </details>
     <details class="settings-card settings-fold" data-fold="readability" ${openAttr('readability')}>
@@ -263,6 +252,7 @@ function renderSettingsView() {
         <div class="conf-item"><h4>Your device</h4><p>Anyone who can open this device can open the app. Keep your device locked, and verify provider details before making a referral.</p></div>
       </div>
     </details>
+    ${state.managerUnlocked ? `
     <details class="settings-card manager-access-card settings-fold" data-fold="directory" ${openAttr('directory')}>
       <summary class="settings-section-heading">
         <span class="settings-symbol manager-symbol" aria-hidden="true">⌘</span>
@@ -270,13 +260,10 @@ function renderSettingsView() {
         <span class="fold-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="fold-body">
-      <button id="unlock-manager-btn" type="button" class="manager-access-button">
-        <span><strong>${state.managerUnlocked ? 'Directory Manager unlocked' : 'Open Directory Manager'}</strong><small>${state.managerUnlocked ? 'Add, edit, archive and back up providers' : 'Restricted access for authorised directory managers'}</small></span>
-        <span class="access-arrow" aria-hidden="true">→</span>
-      </button>
         <div id="manager-slot"></div>
       </div>
     </details>
+    ` : ''}
     <details class="settings-card about-card settings-fold" data-fold="about" ${openAttr('about')}>
       <summary class="settings-section-heading">
         <span class="settings-symbol about-symbol" aria-hidden="true">i</span>
@@ -710,10 +697,6 @@ async function init() {
     setView('discovery');
   });
 
-  document.getElementById('role-manager-btn')?.addEventListener('click', () => {
-    promptManagerAccess();
-  });
-
   backBtn?.addEventListener('click', () => setView('discovery'));
   document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => setView('role')));
 
@@ -730,7 +713,9 @@ async function init() {
     showToast('Sync is coming in a future update');
   });
 
+  let longPressFired = false;
   settingsBtn?.addEventListener('click', () => {
+    if (longPressFired) { longPressFired = false; return; }
     renderSettingsView();
     setView('settings');
   });
@@ -739,7 +724,9 @@ async function init() {
   let pressTimer = null;
   const startPress = () => {
     clearTimeout(pressTimer);
+    longPressFired = false;
     pressTimer = setTimeout(() => {
+      longPressFired = true;
       promptManagerAccess();
     }, 3000);
   };
