@@ -68,7 +68,8 @@ export function renderCategories(
 ) {
   if (!container) return;
 
-  container.innerHTML = categories
+  container.innerHTML = [...categories]
+    .sort((a, b) => (b.name === 'Emergency Contacts') - (a.name === 'Emergency Contacts'))
     .map((cat) => {
       const selected = activeCategory === cat.name;
       const matches = selected

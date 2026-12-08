@@ -414,3 +414,7 @@ main {max-width:720px;margin:0 auto;padding:16px;}
 :root[data-theme="dark"] .conf-callout { background:#3D2B19; color:#FFE1BD; }
 :root[data-theme="dark"] .version-entry em { background:#183D2A; color:#B8E6C4; }
 :root[data-contrast="high"] .settings-group, :root[data-contrast="high"] .meta-list, :root[data-contrast="high"] .switch-row { border-width:2px; }
+
+/* Gliding search hints */
+.search-hint { position:absolute; left:16px; right:46px; top:0; bottom:0; display:flex; align-items:center; overflow:hidden; color:var(--muted); pointer-events:none; }
+.search-hint > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

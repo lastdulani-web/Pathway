@@ -667,6 +667,34 @@ function registerServiceWorker() {
   }
 }
 
+function startSearchHints() {
+  const hint = document.getElementById('search-hint');
+  if (!hint || !searchInput) return;
+  const text = hint.firstElementChild;
+  const lines = ['Search for a service…', 'Try “shelter”', 'Try “legal aid”', 'Try “child protection”', 'Try “counselling”', 'Try “GBV”'];
+  let i = 0;
+  const sync = () => { hint.hidden = Boolean(searchInput.value) || document.activeElement === searchInput; };
+  ['input', 'focus', 'blur'].forEach((ev) => searchInput.addEventListener(ev, sync));
+  clearSearchBtn?.addEventListener('click', sync);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setInterval(() => {
+    if (hint.hidden || document.hidden) return;
+    const out = text.animate(
+      [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-60%)' }],
+      { duration: 220, easing: 'ease-in', fill: 'forwards' }
+    );
+    out.onfinish = () => {
+      out.cancel();
+      i = (i + 1) % lines.length;
+      text.textContent = lines[i];
+      text.animate(
+        [{ opacity: 0, transform: 'translateY(60%)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 260, easing: 'ease-out' }
+      );
+    };
+  }, 3200);
+}
+
 async function init() {
   registerServiceWorker();
 
@@ -743,6 +771,8 @@ async function init() {
     clearSearchBtn.hidden = true;
     refreshDiscovery();
   });
+
+  startSearchHints();
 
   await runSplash();
   if (updatedVersion) showToast(`Directory updated to v${updatedVersion}`);
