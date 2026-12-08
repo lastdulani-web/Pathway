@@ -181,113 +181,107 @@ function renderSettingsView() {
   const openAttr = (id) => (state.openFolds.includes(id) ? 'open' : '');
   if (mgrPanel && mgrPanel.parentElement !== views.settings) views.settings.appendChild(mgrPanel);
 
+  const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
+  const chevron = '<span class="fold-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg></span>';
+
   panel.innerHTML = `
-    <div class="settings-intro">
-      <span class="settings-kicker">YOUR EXPERIENCE</span>
+    <div class="settings-head">
       <h2>Settings</h2>
-      <p>Make PATHWAY more comfortable and accessible to use.</p>
+      <p>Make Pathway work the way you need it to.</p>
     </div>
 
-    <details class="settings-card guide-card settings-fold" data-fold="guide" ${openAttr('guide')}>
-      <summary class="settings-section-heading">
-        <span class="settings-symbol guide-symbol" aria-hidden="true">?</span>
-        <div><h3 id="guide-heading">How to use PATHWAY</h3><p>A quick guide to getting started</p></div>
-        <span class="fold-chevron" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="fold-body">
-      <div class="guide-role">
-        <span class="guide-role-number">01</span>
-        <div><h4>For Social Service Practitioners</h4>
-          <ol>
-            <li>Select <strong>Social Service Practitioner</strong> on the welcome screen.</li>
-            <li>Choose a service category or use the search bar to find a provider.</li>
-            <li>Open a provider to view services, contact details, coverage and referral requirements.</li>
-            <li>Use the available call, email, copy or share actions to work with the referral information.</li>
+    <div class="settings-group">
+      <details class="settings-fold" data-fold="guide" ${openAttr('guide')}>
+        <summary>
+          <span class="row-icon">${ico('<circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path>')}</span>
+          <span class="row-text"><strong>How to use Pathway</strong><small>Four quick steps to get started</small></span>
+          ${chevron}
+        </summary>
+        <div class="fold-body">
+          <ol class="steps">
+            <li><span class="step-n">1</span><div><strong>Tap Start</strong><small>Begin from the welcome screen.</small></div></li>
+            <li><span class="step-n">2</span><div><strong>Find a provider</strong><small>Browse a category, or type what you need into the search bar. Search results appear at the top.</small></div></li>
+            <li><span class="step-n">3</span><div><strong>Open a provider</strong><small>See what they offer, their hours, coverage and referral requirements.</small></div></li>
+            <li><span class="step-n">4</span><div><strong>Take action</strong><small>Use the Call, Email, Share or Copy icons to make a referral or pass on the details.</small></div></li>
           </ol>
+          <p class="settings-tip">Tip: tap the ✕ at the top right of any list to return to the welcome screen.</p>
         </div>
-      </div>
-      </div>
-    </details>
-    <details class="settings-card settings-fold" data-fold="readability" ${openAttr('readability')}>
-      <summary class="settings-section-heading">
-        <span class="settings-symbol" aria-hidden="true">Aa</span>
-        <div><h3 id="readability-heading">Readability</h3><p>Adjust how information appears on screen</p></div>
-        <span class="fold-chevron" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="fold-body">
+      </details>
 
-      <div class="settings-control-block">
-        <div class="settings-control-title"><strong>Text size</strong><span class="settings-current-value">${isLarge ? '115%' : '100%'}</span></div>
-        <div class="settings-segmented" role="group" aria-label="Text size">
-          <button type="button" class="settings-segment ${!isLarge ? 'is-active' : ''}" data-font-scale="1" aria-pressed="${!isLarge}"><span class="segment-sample standard-sample">Aa</span><span>Standard</span></button>
-          <button type="button" class="settings-segment ${isLarge ? 'is-active' : ''}" data-font-scale="1.15" aria-pressed="${isLarge}"><span class="segment-sample large-sample">Aa</span><span>Large</span></button>
+      <details class="settings-fold" data-fold="readability" ${openAttr('readability')}>
+        <summary>
+          <span class="row-icon">${ico('<path d="M4 7V5h16v2M9 19h6M12 5v14"></path>')}</span>
+          <span class="row-text"><strong>Readability</strong><small>Text size and contrast</small></span>
+          ${chevron}
+        </summary>
+        <div class="fold-body">
+          <div class="setting-block">
+            <div class="setting-label"><strong>Text size</strong><span class="setting-value">${isLarge ? 'Large' : 'Standard'}</span></div>
+            <div class="segmented" role="group" aria-label="Text size">
+              <button type="button" class="seg ${!isLarge ? 'is-active' : ''}" data-font-scale="1" aria-pressed="${!isLarge}"><span class="seg-sample">Aa</span><span>Standard</span></button>
+              <button type="button" class="seg ${isLarge ? 'is-active' : ''}" data-font-scale="1.15" aria-pressed="${isLarge}"><span class="seg-sample seg-large">Aa</span><span>Large</span></button>
+            </div>
+          </div>
+          <div class="setting-block">
+            <button id="toggle-contrast-btn" type="button" class="switch-row ${isHighContrast ? 'is-on' : ''}" aria-pressed="${isHighContrast}">
+              <span class="row-text"><strong>High contrast</strong><small>Stronger outlines and clearer edges</small></span>
+              <span class="switch" aria-hidden="true"><i></i></span>
+            </button>
+          </div>
         </div>
-        <p class="settings-hint">Choose the size that feels most comfortable to read.</p>
-      </div>
+      </details>
 
-      <div class="settings-divider"></div>
+      <details class="settings-fold" data-fold="confidentiality" ${openAttr('confidentiality')}>
+        <summary>
+          <span class="row-icon">${ico('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>')}</span>
+          <span class="row-text"><strong>Confidentiality Clause</strong><small>How Pathway handles information</small></span>
+          ${chevron}
+        </summary>
+        <div class="fold-body">
+          <div class="conf-callout"><strong>NEVER ENTER YOUR CLIENT'S DATA</strong><span>Do not store names, ID numbers, case notes or any other identifiable details about the people you serve.</span></div>
+          <div class="conf-item"><h4>What Pathway is</h4><p>A directory of service providers. It is not a client record system and has nowhere to capture details about the people you serve.</p></div>
+          <div class="conf-item"><h4>How information is stored</h4><p>Directory details stay inside the app, on this device. Pathway has no accounts and sends nothing anywhere.</p></div>
+          <div class="conf-item"><h4>Sensitive services</h4><p>For providers marked Sensitive, only the name and category are saved. Addresses, phone numbers, emails and notes are never stored.</p></div>
+          <div class="conf-item"><h4>Your device</h4><p>Anyone who can open your phone can open Pathway. Keep it locked, and check provider details before you make a referral.</p></div>
+        </div>
+      </details>
 
-      <div class="settings-control-block">
-        <div class="settings-control-title"><strong>Contrast</strong><span class="settings-current-value">${isHighContrast ? 'High contrast' : 'Standard'}</span></div>
-        <button id="toggle-contrast-btn" type="button" class="contrast-option ${isHighContrast ? 'is-enabled' : ''}" aria-pressed="${isHighContrast}">
-          <span class="contrast-preview" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="contrast-copy"><strong>${isHighContrast ? 'High contrast is on' : 'Standard contrast'}</strong><small>${isHighContrast ? 'Stronger outlines and clearer boundaries' : 'A softer, balanced visual appearance'}</small></span>
-          <span class="settings-switch" aria-hidden="true"><i></i></span>
-        </button>
-      </div>
-      </div>
-    </details>
-    <details class="settings-card settings-fold" data-fold="confidentiality" ${openAttr('confidentiality')}>
-      <summary class="settings-section-heading">
-        <span class="settings-symbol" aria-hidden="true">§</span>
-        <div><h3>Confidentiality Clause</h3><p>How PATHWAY protects people and information</p></div>
-        <span class="fold-chevron" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="fold-body">
-        <div class="guide-warning"><strong>NEVER ENTER YOUR CLIENT'S DATA</strong><span>Do not store names, identity numbers, case notes, contact details or any other identifiable beneficiary information in PATHWAY.</span></div>
-        <p class="about-purpose">PATHWAY is a directory of service providers. It is not a client-record system and has nowhere to capture information about the people you serve.</p>
-        <div class="conf-item"><h4>How information is stored</h4><p>Directory information is stored only inside this app, on this device. PATHWAY has no accounts and does not send directory information anywhere.</p></div>
-        <div class="conf-item"><h4>Sensitive services</h4><p>For providers marked Sensitive, only the organisation name and category are kept. Addresses, phone numbers, emails and notes are never stored, and backups follow the same rule.</p></div>
-        <div class="conf-item"><h4>Backups</h4><p>A directory backup contains the provider directory. Store it securely and share it only with authorised directory managers.</p></div>
-        <div class="conf-item"><h4>Your device</h4><p>Anyone who can open this device can open the app. Keep your device locked, and verify provider details before making a referral.</p></div>
-      </div>
-    </details>
-    ${state.managerUnlocked ? `
-    <details class="settings-card manager-access-card settings-fold" data-fold="directory" ${openAttr('directory')}>
-      <summary class="settings-section-heading">
-        <span class="settings-symbol manager-symbol" aria-hidden="true">⌘</span>
-        <div><h3>Directory Management</h3><p>Maintain the community service directory</p></div>
-        <span class="fold-chevron" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="fold-body">
-        <div id="manager-slot"></div>
-      </div>
-    </details>
-    ` : ''}
-    <details class="settings-card about-card settings-fold" data-fold="about" ${openAttr('about')}>
-      <summary class="settings-section-heading">
-        <span class="settings-symbol about-symbol" aria-hidden="true">i</span>
-        <div><h3 id="about-heading">About PATHWAY</h3><p>Purpose, principles and product information</p></div>
-        <span class="fold-chevron" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="fold-body">
-      <p class="about-purpose">PATHWAY is an offline-first Community Resource &amp; Referral Navigator designed to help frontline social service practitioners find relevant services and referral contacts more easily.</p>
-      <div class="about-principles">
-        <div><span class="principle-mark">01</span><span><strong>Connect people to services</strong><small>Make community resources easier to discover and navigate.</small></span></div>
-        <div><span class="principle-mark">02</span><span><strong>Work offline</strong><small>Keep essential directory information available on the device.</small></span></div>
-        <div><span class="principle-mark">03</span><span><strong>Protect confidentiality</strong><small>PATHWAY is not a client-record system. Never enter client or beneficiary data.</small></span></div>
-      </div>
-      <div class="about-meta-grid">
-        <div><span>VERSION</span><strong>${escapeHtml(state.version)}</strong></div>
-        <div><span>DESIGNED BY</span><strong>Last Dulani</strong></div>
-      </div>
-      <div class="version-history">
-        <h4>Version history</h4>
-        <div class="version-entry"><span class="version-dot"></span><div><strong>Version ${escapeHtml(state.version)} <em>Current</em></strong><small>Offline-first service directory, category-based discovery, provider referrals, directory management and accessibility preferences.</small></div></div>
-        <p class="settings-hint">Earlier release notes are not available in this build. Future updates will be recorded here.</p>
-      </div>
-      </div>
-    </details>
+      ${state.managerUnlocked ? `
+      <details class="settings-fold" data-fold="directory" ${openAttr('directory')}>
+        <summary>
+          <span class="row-icon">${ico('<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>')}</span>
+          <span class="row-text"><strong>Directory Management</strong><small>Add, edit and back up providers</small></span>
+          ${chevron}
+        </summary>
+        <div class="fold-body"><div id="manager-slot"></div></div>
+      </details>` : ''}
+
+      <details class="settings-fold" data-fold="about" ${openAttr('about')}>
+        <summary>
+          <span class="row-icon">${ico('<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path>')}</span>
+          <span class="row-text"><strong>About EPFCC Pathway</strong><small>Purpose, version and credits</small></span>
+          ${chevron}
+        </summary>
+        <div class="fold-body">
+          <p class="about-purpose">EPFCC Pathway is an offline-first directory that helps frontline social service practitioners find service providers and referral contacts quickly.</p>
+          <div class="principles">
+            <div class="principle"><span class="principle-icon">${ico('<circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M8.6 10.5l6.8-3M8.6 13.5l6.8 3"></path>')}</span><div><strong>Connect people to services</strong><small>Make local resources quick to find and easy to act on.</small></div></div>
+            <div class="principle"><span class="principle-icon">${ico('<path d="M2 12h4M18 12h4M12 2v4M12 18v4"></path><circle cx="12" cy="12" r="3"></circle>')}</span><div><strong>Work offline</strong><small>Keep the directory on your phone, even without signal.</small></div></div>
+            <div class="principle"><span class="principle-icon">${ico('<rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>')}</span><div><strong>Protect confidentiality</strong><small>Pathway is not a client record system. Never enter client details.</small></div></div>
+          </div>
+          <dl class="meta-list">
+            <div><dt>App</dt><dd>EPFCC Pathway</dd></div>
+            <div><dt>Version</dt><dd>${escapeHtml(state.version)}</dd></div>
+            <div><dt>Designed by</dt><dd>Last Dulani</dd></div>
+          </dl>
+          <div class="version-history">
+            <h4>Version history</h4>
+            <div class="version-entry"><span class="version-dot"></span><div><strong>Version ${escapeHtml(state.version)} <em>Current</em></strong><small>Offline service directory with category browsing, provider details, quick call, email, share and copy actions, plus text size and contrast settings.</small></div></div>
+            <p class="settings-hint">Release notes will appear here with future updates.</p>
+          </div>
+        </div>
+      </details>
+    </div>
   `;
 
   if (mgrPanel) panel.querySelector('#manager-slot')?.appendChild(mgrPanel);
