@@ -20,6 +20,8 @@ import {
 } from './ui.js';
 
 
+import { SYNC_URL, checkRemote, loginRemote, publishRemote, logoutRemote } from './sync.js';
+
 // PATHWAY's authoritative category set. Keep names stable because providers
 // use these exact values for category membership and filtering.
 const PATHWAY_CATEGORIES = [
@@ -60,6 +62,9 @@ const state = {
   previousView: 'role',
   managerUnlocked: false,
   editingProviderId: null,
+  syncVersion: '',
+  syncPublishedAt: '',
+  unpublished: false,
   openFolds: []
 };
 
@@ -75,13 +80,131 @@ const settingsBtn = document.getElementById('settings-btn');
 const searchInput = document.getElementById('search-input');
 const clearSearchBtn = document.getElementById('clear-search-btn');
 
+// ---------- Directory sync ----------
+const session = { token: '' };
+const syncUi = { status: 'idle', lastChecked: 0 };
+const CLOUD_PATH = 'M18 10h-1.3A7 7 0 1 0 4 15.5 4.5 4.5 0 0 0 6.5 20H18a5 5 0 0 0 0-10z';
+const SYNC_MARKS = {
+  ok: '<path d="M9 14.5l2.2 2.2L15.5 12"></path>',
+  offline: '<path d="M3 3l18 18"></path>',
+  error: '<path d="M12 11.5v3M12 17.5h.01"></path>'
+};
+const SYNC_LABELS = {
+  idle: 'Check for directory updates',
+  checking: 'Checking for updates',
+  ok: 'Directory is up to date',
+  offline: 'Offline. Using the saved copy',
+  error: 'Could not check for updates'
+};
+
+function setSyncStatus(status) {
+  syncUi.status = status;
+  const btn = document.getElementById('sync-btn');
+  if (!btn) return;
+  btn.className = `icon-btn sync-btn is-${status}`;
+  btn.setAttribute('aria-label', SYNC_LABELS[status]);
+  btn.setAttribute('title', SYNC_LABELS[status]);
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${CLOUD_PATH}"></path>${SYNC_MARKS[status] || ''}</svg>`;
+}
+
+let syncPopTimer;
+function showSyncPop(title, detail) {
+  const el = document.getElementById('sync-pop');
+  if (!el) return;
+  el.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span>`;
+  el.hidden = false;
+  clearTimeout(syncPopTimer);
+  syncPopTimer = setTimeout(() => { el.hidden = true; }, 4500);
+}
+
+function syncDetail() {
+  const mins = Math.round((Date.now() - syncUi.lastChecked) / 60000);
+  const checked = !syncUi.lastChecked ? '' : mins < 1 ? 'Checked just now.' : mins < 60 ? `Checked ${mins} min ago.` : `Checked ${Math.round(mins / 60)} h ago.`;
+  const d = state.syncPublishedAt ? new Date(state.syncPublishedAt) : null;
+  const updated = d && !Number.isNaN(d.getTime()) ? ` Directory updated ${d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}.` : '';
+  return (checked + updated).trim();
+}
+
+async function runSync({ manual = false } = {}) {
+  if (syncUi.status === 'checking') return;
+  setSyncStatus('checking');
+  const res = await checkRemote(state.syncVersion || '');
+  if (res.ok !== true) {
+    const offline = res.error === 'network';
+    setSyncStatus(offline ? 'offline' : 'error');
+    if (manual) showSyncPop(offline ? "You're offline" : "Couldn't check for updates", 'Showing the copy saved on this phone.');
+    return;
+  }
+  syncUi.lastChecked = Date.now();
+  let updated = false;
+  if (!res.upToDate && Array.isArray(res.providers) && res.version !== '3.0.0' && !state.unpublished) {
+    state.providers = res.providers.map(normalizeProviderCategories);
+    state.syncVersion = res.version;
+    state.syncPublishedAt = res.publishedAt || '';
+    writeLocalState(state);
+    refreshDiscovery();
+    updated = true;
+  }
+  setSyncStatus(state.unpublished ? 'error' : 'ok');
+  if (updated) showSyncPop('Directory updated', 'You now have the latest version.');
+  else if (manual && state.unpublished) showSyncPop('Changes not published yet', 'Open Directory Manager and tap Publish to everyone.');
+  else if (manual) showSyncPop('Directory is up to date', syncDetail());
+}
+
+function endSession() {
+  if (session.token) { logoutRemote(session.token); session.token = ''; }
+}
+
+async function publishDirectory(opts = {}) {
+  if (!session.token) { showToast('Open Directory Manager to publish'); return false; }
+  setSyncStatus('checking');
+  const res = await publishRemote(session.token, opts.base || state.syncVersion || '3.0.0', state.providers.map(sanitizeProvider));
+  if (res.ok) {
+    state.syncVersion = res.version;
+    state.syncPublishedAt = new Date().toISOString();
+    state.unpublished = false;
+    writeLocalState(state);
+    syncUi.lastChecked = Date.now();
+    setSyncStatus('ok');
+    if (state.managerUnlocked) renderSettingsView();
+    showToast('Published. Everyone will see the update.');
+    return true;
+  }
+  if (res.error === 'stale') {
+    setSyncStatus('error');
+    if (window.confirm('Another device published a newer version. Replace it with the directory on this phone?')) return publishDirectory({ base: res.version });
+    showToast('Not published.');
+    return false;
+  }
+  if (res.error === 'not_signed_in') {
+    session.token = '';
+    setSyncStatus('error');
+    showToast('Your sign-in expired. Reopen Directory Manager.', 5000);
+    return false;
+  }
+  state.unpublished = true;
+  writeLocalState(state);
+  setSyncStatus(res.error === 'network' ? 'offline' : 'error');
+  showToast(res.error === 'network' ? 'Saved on this phone. Publish once you are back online.' : 'Saved on this phone, but publishing failed.', 4000);
+  if (state.managerUnlocked) renderSettingsView();
+  return false;
+}
+
+function afterManagerChange() {
+  state.unpublished = true;
+  writeLocalState(state);
+  refreshDiscovery();
+  renderSettingsView();
+  publishDirectory();
+}
+
 function setView(targetKey) {
   state.previousView = Object.entries(views).find(([, el]) => !el.hidden)?.[0] || 'role';
   Object.entries(views).forEach(([key, el]) => {
     el.hidden = key !== targetKey;
   });
   backBtn.hidden = targetKey !== 'provider';
-  if (targetKey === 'role') { state.managerUnlocked = false; state.editingProviderId = null; }
+  if (targetKey === 'role') { state.managerUnlocked = false; state.editingProviderId = null; endSession(); }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -204,7 +327,7 @@ function renderSettingsView() {
             <li><span class="step-n">3</span><div><strong>Open a provider</strong><small>See what they offer, their hours, coverage and referral requirements.</small></div></li>
             <li><span class="step-n">4</span><div><strong>Take action</strong><small>Use the Call, Email, Share or Copy icons to make a referral or pass on the details.</small></div></li>
           </ol>
-          <p class="settings-tip">Tip: tap the ✕ at the top right of any list to return to the welcome screen.</p>
+          <p class="settings-tip">Tips: tap the ✕ at the top right of any list to return to the welcome screen. The cloud icon at the top shows whether you have the latest directory. Tap it to check.</p>
         </div>
       </details>
 
@@ -240,7 +363,7 @@ function renderSettingsView() {
         <div class="fold-body">
           <div class="conf-callout"><strong>NEVER ENTER YOUR CLIENT'S DATA</strong><span>Do not store names, ID numbers, case notes or any other identifiable details about the people you serve.</span></div>
           <div class="conf-item"><h4>What Pathway is</h4><p>A directory of service providers. It is not a client record system and has nowhere to capture details about the people you serve.</p></div>
-          <div class="conf-item"><h4>How information is stored</h4><p>Directory details stay inside the app, on this device. Pathway has no accounts and sends nothing anywhere.</p></div>
+          <div class="conf-item"><h4>How information is stored</h4><p>Directory details are saved on this device so Pathway works offline. When you are online, it checks for updated provider details. Nothing about the people you serve is ever collected or sent.</p></div>
           <div class="conf-item"><h4>Sensitive services</h4><p>For providers marked Sensitive, only the name and category are saved. Addresses, phone numbers, emails and notes are never stored.</p></div>
           <div class="conf-item"><h4>Your device</h4><p>Anyone who can open your phone can open Pathway. Keep it locked, and check provider details before you make a referral.</p></div>
         </div>
@@ -276,7 +399,7 @@ function renderSettingsView() {
           </dl>
           <div class="version-history">
             <h4>Version history</h4>
-            <div class="version-entry"><span class="version-dot"></span><div><strong>Version ${escapeHtml(state.version)} <em>Current</em></strong><small>Offline service directory with category browsing, provider details, quick call, email, share and copy actions, plus text size and contrast settings.</small></div></div>
+            <div class="version-entry"><span class="version-dot"></span><div><strong>Version ${escapeHtml(state.version)} <em>Current</em></strong><small>Offline service directory with category browsing, provider details, quick call, email, share and copy actions, plus text size and contrast settings and automatic directory updates.</small></div></div>
             <p class="settings-hint">Release notes will appear here with future updates.</p>
           </div>
         </div>
@@ -356,7 +479,8 @@ function renderSettingsView() {
     <div class="card">
       <h3>Directory Manager Mode</h3>
       <p class="muted">Active &amp; stored providers: ${state.providers.length} across ${state.categories.length} categories.</p>
-      <button id="change-pass-btn" type="button" class="btn btn-secondary">Change Manager Passcode</button>
+      <p class="muted" style="font-size:.85rem;margin:6px 0 0;">${state.unpublished ? 'Changes on this phone are not published yet.' : (state.syncVersion && state.syncVersion !== '3.0.0' ? `Last published: version ${escapeHtml(state.syncVersion)}.` : 'Nothing has been published yet. Tap Publish to everyone to share this directory.')}</p>
+      <button id="publish-btn" type="button" class="btn btn-primary">Publish to everyone<span>Send this directory to every Pathway app</span></button>
       <button id="lock-mgr-btn" type="button" class="btn btn-secondary">Lock Directory Manager</button>
 
       <form id="mgr-provider-form" style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">
@@ -506,9 +630,7 @@ function renderSettingsView() {
       showToast('Provider added');
     }
 
-    writeLocalState(state);
-    refreshDiscovery();
-    renderSettingsView();
+    afterManagerChange();
   });
 
   document.getElementById('mgr-cancel-edit')?.addEventListener('click', () => {
@@ -531,29 +653,19 @@ function renderSettingsView() {
         const nextStatus = (item.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE';
         return { ...item, status: nextStatus };
       });
-      writeLocalState(state);
-      refreshDiscovery();
-      renderSettingsView();
-      showToast('Provider status updated');
+      afterManagerChange();
     });
   });
 
   document.getElementById('lock-mgr-btn')?.addEventListener('click', () => {
     state.managerUnlocked = false;
     state.editingProviderId = null;
+    endSession();
     renderSettingsView();
     showToast('Directory Manager locked');
   });
 
-  document.getElementById('change-pass-btn')?.addEventListener('click', async () => {
-    const current = await askPasscode('Current passcode');
-    if (current === null) return;
-    if (!(await verifyManagerPasscode(current))) { recordFailure(); showToast('Incorrect passcode'); return; }
-    const next = await askPasscode('New manager passcode', { confirmField: true, note: 'Choose at least 8 characters.' });
-    if (next === null) return;
-    await setManagerPasscode(next);
-    showToast('Passcode changed');
-  });
+  document.getElementById('publish-btn')?.addEventListener('click', () => publishDirectory());
 
   document.getElementById('export-json-btn')?.addEventListener('click', exportDirectoryJson);
 
@@ -571,10 +683,7 @@ function renderSettingsView() {
       state.categories = PATHWAY_CATEGORIES.map((category) => ({ ...category }));
       state.providers = parsed.providers.map(normalizeProviderCategories);
       state.editingProviderId = null;
-      writeLocalState(state);
-      refreshDiscovery();
-      renderSettingsView();
-      showToast('Directory imported');
+      afterManagerChange();
     } catch {
       showToast('Could not read JSON file');
     } finally {
@@ -591,7 +700,7 @@ function askPasscode(title, { confirmField = false, note = '' } = {}) {
       <form class="pass-form" novalidate>
         <h3>${escapeHtml(title)}</h3>
         ${note ? `<p class="muted">${escapeHtml(note)}</p>` : ''}
-        <input type="password" name="p1" autocomplete="off" placeholder="Passcode" aria-label="Passcode">
+        <input type="password" name="p1" autocomplete="off" placeholder="Passphrase" aria-label="Passphrase">
         ${confirmField ? '<input type="password" name="p2" autocomplete="off" placeholder="Confirm passcode" aria-label="Confirm passcode">' : ''}
         <p class="pass-error" role="alert"></p>
         <div class="pass-actions">
@@ -629,36 +738,30 @@ function unlockManager() {
 }
 
 async function promptManagerAccess() {
-  if (state.managerUnlocked) {
+  if (state.managerUnlocked && session.token) {
     if (!state.openFolds.includes('directory')) state.openFolds.push('directory');
     renderSettingsView();
     setView('settings');
     return;
   }
-  const wait = getLockoutSeconds();
-  if (wait > 0) {
-    showToast(`Too many attempts. Try again in ${Math.ceil(wait / 60)} min`);
-    return;
-  }
-  if (!hasManagerPasscode()) {
-    const created = await askPasscode('Create manager passcode', {
-      confirmField: true,
-      note: 'Choose at least 8 characters. You will need it every time you open Directory Manager.'
-    });
-    if (created === null) return;
-    await setManagerPasscode(created);
+  const phrase = await askPasscode('Directory Manager', { note: 'Enter your manager passphrase.' });
+  if (phrase === null) return;
+  showToast('Signing in…');
+  const res = await loginRemote(phrase);
+  if (res.ok) {
+    session.token = res.token;
     unlockManager();
     return;
   }
-  const entered = await askPasscode('Directory Manager');
-  if (entered === null) return;
-  if (await verifyManagerPasscode(entered)) {
-    clearFailures();
-    unlockManager();
-  } else {
-    recordFailure();
-    showToast('Incorrect passcode');
-  }
+  const messages = {
+    network: 'Connect to the internet to open Directory Manager.',
+    wrong_passphrase: 'Incorrect passphrase.',
+    locked: 'Too many attempts. Try again in 10 minutes.',
+    device_pending: 'This device is waiting for your approval. Tick it on the Devices sheet, then try again.',
+    device_full: 'Three devices are already approved. Untick one on the Devices sheet to use this one.',
+    not_configured: 'Set the manager passphrase from the Pathway menu in your Google Sheet first.'
+  };
+  showToast(messages[res.error] || 'Could not sign in. Try again.', 5000);
 }
 
 function registerServiceWorker() {
@@ -706,6 +809,9 @@ async function init() {
     state.categories = PATHWAY_CATEGORIES.map((category) => ({ ...category }));
     state.providers = loaded.providers.map(normalizeProviderCategories);
     state.prefs = { ...state.prefs, ...(loaded.prefs || {}) };
+    state.syncVersion = loaded.syncVersion || '';
+    state.syncPublishedAt = loaded.syncPublishedAt || '';
+    state.unpublished = Boolean(loaded.unpublished);
     writeLocalState(state);
   } catch {
     showToast('Running in fallback mode');
@@ -731,8 +837,10 @@ async function init() {
     updateThemeControl();
   });
 
-  document.getElementById('sync-btn')?.addEventListener('click', () => {
-    showToast('Sync is coming in a future update');
+  document.getElementById('sync-btn')?.addEventListener('click', () => runSync({ manual: true }));
+  window.addEventListener('online', () => runSync());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - syncUi.lastChecked > 5 * 60 * 1000) runSync();
   });
 
   let longPressFired = false;
@@ -775,6 +883,7 @@ async function init() {
   startSearchHints();
 
   await runSplash();
+  runSync();
   if (updatedVersion) showToast(`Directory updated to v${updatedVersion}`);
 }
 

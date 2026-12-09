@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pathway-v2-11';
+const CACHE_NAME = 'pathway-v2-12';
 const ASSETS = [
   './',
   './index.html',
@@ -15,7 +15,8 @@ const ASSETS = [
   './data/directory.json',
   './js/app.js',
   './js/storage.js',
-  './js/ui.js'
+  './js/ui.js',
+  './js/sync.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -38,6 +39,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (new URL(event.request.url).origin !== self.location.origin) return;
 
   // Directory data: always try the network first so updates reach users.
   if (new URL(event.request.url).pathname.endsWith('/data/directory.json')) {

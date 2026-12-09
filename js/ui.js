@@ -14,13 +14,13 @@ export function applyPreferences(prefs = {}) {
   document.documentElement.style.setProperty('--font-scale', String(scale));
 }
 
-export function showToast(message) {
+export function showToast(message, ms = 2200) {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = message;
   el.classList.add('show');
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
+  showToast._timer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 export function searchProviders(providers, query, activeCategory) {
