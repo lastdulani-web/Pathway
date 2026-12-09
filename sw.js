@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pathway-v2-12';
+const CACHE_NAME = 'pathway-v2-13';
 const ASSETS = [
   './',
   './index.html',
@@ -16,7 +16,22 @@ const ASSETS = [
   './js/app.js',
   './js/storage.js',
   './js/ui.js',
-  './js/sync.js'
+  './js/sync.js',
+  './icons/anti-trafficking.png',
+  './icons/child-protection.png',
+  './icons/documentation.png',
+  './icons/emergency.png',
+  './icons/gbv.png',
+  './icons/government.png',
+  './icons/health-services.png',
+  './icons/hiv-support.png',
+  './icons/homeless-shelters.png',
+  './icons/legal-justice.png',
+  './icons/mental-health.png',
+  './icons/municipal.png',
+  './icons/schools.png',
+  './icons/shelters.png',
+  './icons/substance-abuse.png'
 ];
 
 self.addEventListener('install', (event) => {

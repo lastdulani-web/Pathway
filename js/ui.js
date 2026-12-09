@@ -87,7 +87,7 @@ export function renderCategories(
             aria-expanded="${selected}"
           >
             <span class="cat-icon" aria-hidden="true">
-              ${escapeHtml(cat.icon || '📌')}
+              ${cat.iconImg ? `<img src="icons/${escapeHtml(cat.iconImg)}.png" alt="" width="28" height="28">` : escapeHtml(cat.icon || '📌')}
             </span>
             <span class="cat-card-content">
               <span class="cat-card-title">${escapeHtml(cat.name)}</span>

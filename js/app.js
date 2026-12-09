@@ -42,6 +42,25 @@ const PATHWAY_CATEGORIES = [
   { name: 'Emergency Contacts', icon: '🚨', color: '#D84315' }
 ];
 
+const CATEGORY_ICONS = {
+  'Gender-Based Violence & Victim Support': 'gbv',
+  'Child Protection & Welfare': 'child-protection',
+  'Mental Health': 'mental-health',
+  'Substance Abuse Services': 'substance-abuse',
+  'Shelters, Safe Houses & Residential Care': 'shelters',
+  'Homeless Shelters': 'homeless-shelters',
+  'Government Departments': 'government',
+  'Health Services': 'health-services',
+  'Legal Assistance & Justice Services': 'legal-justice',
+  'Documentation & Immigration Services': 'documentation',
+  'Anti-Human Trafficking Services': 'anti-trafficking',
+  'HIV Related Support Services': 'hiv-support',
+  'Municipal services': 'municipal',
+  'Schools': 'schools',
+  'Emergency Contacts': 'emergency'
+};
+PATHWAY_CATEGORIES.forEach((category) => { category.iconImg = CATEGORY_ICONS[category.name]; });
+
 function normalizeProviderCategories(provider) {
   const allowed = new Set(PATHWAY_CATEGORIES.map((category) => category.name));
   const existing = Array.isArray(provider.categories)
