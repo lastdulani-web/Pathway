@@ -33,6 +33,7 @@ const PATHWAY_CATEGORIES = [
   { name: 'Homeless Shelters', icon: '🛏️', color: '#795548' },
   { name: 'Government Departments', icon: '🏛️', color: '#455A64' },
   { name: 'Health Services', icon: '✚', color: '#1976D2' },
+  { name: 'Disability Services', icon: '♿', color: '#3F51B5' },
   { name: 'Legal Assistance & Justice Services', icon: '⚖️', color: '#5D4037' },
   { name: 'Documentation & Immigration Services', icon: '🪪', color: '#546E7A' },
   { name: 'Anti-Human Trafficking Services', icon: '🕊️', color: '#7B1FA2', sensitiveDefault: true },
