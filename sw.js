@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pathway-v2-15';
+const CACHE_NAME = 'pathway-v2-16';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,7 @@ const ASSETS = [
   './js/sync.js',
   './icons/anti-trafficking.png',
   './icons/child-protection.png',
-  './icons/disability.png',
+  './icons/disability_1.png',
   './icons/documentation.png',
   './icons/emergency.png',
   './icons/gbv.png',

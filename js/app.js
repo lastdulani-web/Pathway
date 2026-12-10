@@ -52,6 +52,7 @@ const CATEGORY_ICONS = {
   'Homeless Shelters': 'homeless-shelters',
   'Government Departments': 'government',
   'Health Services': 'health-services',
+  'Disability Services': 'disability_1',
   'Legal Assistance & Justice Services': 'legal-justice',
   'Documentation & Immigration Services': 'documentation',
   'Anti-Human Trafficking Services': 'anti-trafficking',
